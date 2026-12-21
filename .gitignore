@@ -1,0 +1,23 @@
+# Secrets (never commit these)
+.env
+.env.*
+!.env.example
+
+# Databases and logs
+*.db
+*.sqlite3
+instance/
+logs/
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
