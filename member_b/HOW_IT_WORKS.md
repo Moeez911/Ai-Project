@@ -1,0 +1,101 @@
+# How Member B's part works (the very simple version)
+
+Imagine a huge library with 2,000 books and one very fast helper. You say a word, and the helper brings you the best books. Member B builds the helper.
+
+```
+Pages -> clean the words -> make the index -> (someone searches) -> find pages -> give points -> show the best first
+```
+
+## See it work
+
+```
+python scripts/try_search.py
+```
+
+Type `python`, then `"new york"`, then `python OR java`. It uses 7 practice pages.
+
+## The files, one by one
+
+### 1. `app/services/text_processing.py`: the word cleaner
+
+It is like washing vegetables before cooking.
+
+1. Make every letter small: `Running` becomes `running`.
+2. Cut the text into words and throw away the commas and dots.
+3. Throw away boring words like "the" and "is". They are on every page, so they don't help.
+4. Cut each word down to its root: `running` and `runs` both become `run`. This is called **stemming**.
+
+"The Cat is running!" becomes `cat`, `run`.
+
+It also remembers each word's seat number (its **position**). In "Python is fun", python is in seat 0 and fun is in seat 2.
+
+### 2. `app/services/indexer.py`: the back of the book
+
+A big book has a list at the back: "Cats: pages 4, 9". You look there instead of reading the whole book. This file makes that list for all the pages. It is called an **inverted index**.
+
+For every word it writes down which pages have it, how many times, and in which seats. A word in the title counts twice, because titles are important.
+
+It builds the whole list in memory first and saves it in one go, because saving one line at a time is slow. If something breaks halfway, the old list stays safe.
+
+### 3. `app/services/ranking.py`: the points judge
+
+Many pages can have your word, so which comes first? The judge gives points. This is **BM25**:
+
+- **The word is on the page more times:** more points. But the 10th time adds much less than the 2nd.
+- **The word is rare:** more points. "Dinosaur" tells you more than "good".
+- **The page is very long:** fewer points, because long pages contain lots of words by luck.
+
+Then it adds **PageRank**, which means how popular a page is with other pages. The final score is 80% BM25 and 20% PageRank. Both are first squeezed to between 0 and 1, so they can be added fairly. This is why the last result can show a score of 0: it is the lowest of the pages that matched, not a bad match.
+
+### 4. `app/services/query_parser.py`: the question reader
+
+It works out what you meant:
+
+| You type | It means |
+| --- | --- |
+| `python java` | the page must have both words (**AND**) |
+| `python OR java` | either word is fine (OR must be in capitals) |
+| `"new york"` | these words next to each other, in this order (**phrase**) |
+
+### 5. `app/services/search_service.py`: the boss
+
+The boss asks everyone else to do their job, in this order:
+
+1. Ask the question reader what you want.
+2. Look in the index to find the pages.
+3. For AND, keep the pages that are in every list. For OR, join the lists together. For a phrase, check that the seat numbers are next to each other.
+4. Ask the judge for points and put the best first.
+5. Cut out 10 results and a small piece of text (a **snippet**) for each one.
+6. If a word is unknown, ask Member C's spelling checker for a suggestion.
+
+### 6. `app/models/page.py`, `term.py`, `posting.py`: the boxes
+
+These are three of the seven database tables: the pages, the words, and which word is on which page. They are Member A's job in the plan, but search cannot run without them, so they were made here from the team guide. Member A adds the other four.
+
+### 7. `tests/`: the checkers
+
+`test_text_processing.py`, `test_indexer.py` and `test_search.py` try small examples and check the answers. `conftest.py` gives each test a new empty database. Run them with `pytest`.
+
+## How it joins the other parts
+
+| Part | What happens now | What happens when they finish |
+| --- | --- | --- |
+| Member A's PageRank | It is skipped, so only BM25 decides the order | It joins in by itself, with no change here |
+| Member C's spelling | `suggestion` is always empty | "Did you mean" gets filled in by itself |
+| Member C's search page | You can only search in the terminal | C calls `search(query, page)` and shows the results |
+
+## Questions the teacher may ask
+
+**What do k1 and b do?** `K1` (1.5) sets how much repeating a word helps. `B` (0.75) sets how much long pages lose. Both are at the top of `ranking.py`.
+
+**Why does IDF use a log?** Without it, a very rare word would get such huge points that no other word would matter. The log makes big numbers calmer.
+
+**Why must the search text and the pages use the same `tokenize`?** The index stores `run`. If the search looked for `running`, it would find nothing.
+
+**How does phrase search work?** For "new york", if `new` is in seat 7, then `york` must be in seat 8.
+
+**How do I change the 80/20 mix?** Change `BM25_WEIGHT` in `.env` and restart the app. `1` means only BM25.
+
+**How do I add a stop word?** Add it to `STOP_WORDS` in `text_processing.py`, then rebuild the index.
+
+**What can't it do?** It only understands the letters a to z and numbers, so `C++` disappears and `café` becomes `caf`. Brackets in a search are ignored.
