@@ -4,12 +4,14 @@ This folder is yours. It holds your guide, and you can keep notes and viva pract
 
 **Your code goes in `app/`, not in this folder.** The website only runs code from there, and the project brief gives marks for separate routes, services, models and utilities folders.
 
+**The code is written.** [HOW_IT_WORKS.md](HOW_IT_WORKS.md) explains every file in simple words.
+
 ## Your files
 
 - [`app/services/text_processing.py`](../app/services/text_processing.py)
 - [`app/services/indexer.py`](../app/services/indexer.py)
-- `app/services/ranking.py`: you create this
-- `app/services/query_parser.py`: you create this
+- `app/services/ranking.py`
+- `app/services/query_parser.py`
 - [`app/services/search_service.py`](../app/services/search_service.py)
 - [`tests/`](../tests/): `test_text_processing.py`, `test_indexer.py`, `test_search.py`
 

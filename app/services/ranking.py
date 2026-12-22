@@ -1,0 +1,51 @@
+"""BM25 ranking written by hand, blended with PageRank (Member B)."""
+import math
+
+K1 = 1.5  # how much repeating a word helps (higher = repeats keep helping)
+B = 0.75  # how much long pages are held back (0 = not at all, 1 = fully)
+
+
+def idf(total_pages, doc_freq):
+    """Return how rare a word is. Rare words get a bigger number."""
+    return math.log((total_pages - doc_freq + 0.5) / (doc_freq + 0.5) + 1)
+
+
+def bm25_term_score(term_freq, page_length, average_length, term_idf):
+    """Return the points one word gives to one page."""
+    length_penalty = 1 - B + B * page_length / average_length
+    return term_idf * term_freq * (K1 + 1) / (term_freq + K1 * length_penalty)
+
+
+def bm25_scores(postings, page_lengths, total_pages, average_length):
+    """Return {page_id: score} for the pages in page_lengths.
+
+    postings is {term: {page_id: term_freq}} for the words in the query.
+    """
+    scores = dict.fromkeys(page_lengths, 0.0)
+    for pages_with_term in postings.values():
+        term_idf = idf(total_pages, len(pages_with_term))
+        for page_id, term_freq in pages_with_term.items():
+            if page_id in scores:
+                scores[page_id] += bm25_term_score(
+                    term_freq, page_lengths[page_id], average_length, term_idf
+                )
+    return scores
+
+
+def min_max(scores):
+    """Scale scores to 0..1, so BM25 and PageRank can be added fairly."""
+    if not scores:
+        return {}
+    low, high = min(scores.values()), max(scores.values())
+    if low == high:  # all equal: avoid dividing by zero
+        return dict.fromkeys(scores, 1.0 if high > 0 else 0.0)
+    return {page_id: (score - low) / (high - low) for page_id, score in scores.items()}
+
+
+def blend(bm25, pagerank, bm25_weight):
+    """Return bm25_weight * BM25 + (1 - bm25_weight) * PageRank for each page."""
+    bm25, pagerank = min_max(bm25), min_max(pagerank)
+    return {
+        page_id: bm25_weight * bm25[page_id] + (1 - bm25_weight) * pagerank[page_id]
+        for page_id in bm25
+    }
