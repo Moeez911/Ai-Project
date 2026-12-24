@@ -1,7 +1,8 @@
 """Search pages (web, images, videos) and history page (Member C)."""
 from flask import Blueprint, g, render_template, request
 
-from app.services import history_service, related_service
+from app.routes.saved import current_owner
+from app.services import history_service, related_service, saved_service
 from app.services.media_search import search_images, search_videos
 from app.services.search_service import search
 from app.utils.decorators import login_required
@@ -18,7 +19,8 @@ search_bp = Blueprint("search", __name__)
 
 @search_bp.get("/")
 def home():
-    return render_template("home.html")
+    owner = current_owner()
+    return render_template("home.html", saved_sites=saved_service.get_sites(owner) if owner else [])
 
 
 @search_bp.get("/search")

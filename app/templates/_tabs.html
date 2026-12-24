@@ -1,12 +1,14 @@
-{# All, Images, Videos. With no search yet, a tab only changes where the search box sends you. #}
+{# Home, Images and Videos side by side. After a search there is also All, for the web pages. #}
 {% from "_macros.html" import icon %}
-{% if sections|length > 1 %}
-  <nav class="tabs" aria-label="What to search for">
-    {% for name, label, picture in sections %}
+{% set searched = query and not error %}
+<nav class="tabs" aria-label="What to search for">
+  <a class="tab" href="{{ url_for('search.home') }}" {% if not searched and section == "search.results" %}aria-current="page"{% endif %}>{{ icon("home") }}Home</a>
+  {% for name, label, picture in sections %}
+    {% if searched or name != "search.results" %}
       <a class="tab" {% if name == section %}aria-current="page"{% endif %}
-         href="{{ url_for(name, q=query) if query and not error else url_for('search.home', tab=name.split('.')[1]) }}">
+         href="{{ url_for(name, q=query) if searched else url_for('search.home', tab=name.split('.')[1]) }}">
         {{ icon(picture) }}{{ label }}
       </a>
-    {% endfor %}
-  </nav>
-{% endif %}
+    {% endif %}
+  {% endfor %}
+</nav>

@@ -36,6 +36,7 @@ A **route** joins a web address to a function. The person at the counter doesn't
 
 | File | Addresses |
 | --- | --- |
+| `saved.py` | `/saved/`: save a website, and remove it |
 | `search.py` | `/`, `/search`, `/history` |
 | `auth.py` | `/register`, `/login`, `/logout` |
 | `admin.py` | `/admin/` and its two buttons |
@@ -82,16 +83,18 @@ A name that starts with `_` is not a whole page. It is a **Lego brick** that man
 
 | File | Its job |
 | --- | --- |
-| `home.html` | The front door, with the big logo and the search box |
+| `home.html` | The front door: the big logo, the Ctrl+K box (always open here) and your saved websites |
 | `results.html`, `images.html`, `videos.html` | The three kinds of results |
 | `history.html`, `error.html`, `auth/`, `admin/` | The other pages |
-| `_sidebar.html` | The floating menu on the left |
+| `_sidebar.html` | The menu on the left. It is hidden until you click the small button in the corner |
+| `_saved.html` | The boxes with your saved websites, and the window to add one |
 | `_search_form.html` | The search box |
-| `_tabs.html` | All, Images, Videos. A tab only shows if its route exists |
+| `_tabs.html` | Home, Images and Videos side by side. After a search there is also All, for web pages |
 | `_summary.html` | "About 12 results" and "Did you mean" |
 | `_panel.html` | The panel on the right |
 | `_pagination.html` | The page buttons |
-| `_palette.html`, `_viewer.html` | Two empty boxes that open later. JavaScript fills them |
+| `_palette_box.html` | The inside of the Ctrl+K box, used on the home page and in the window |
+| `_palette.html`, `_viewer.html` | Two windows that open later. JavaScript fills them |
 | `_macros.html` | Small drawings: the icons, the logo, a website's icon |
 
 ### 9. `app/static/`: colours and movement
@@ -119,13 +122,27 @@ It also offers the exact phrase and the OR version, and lists the websites you s
 
 `app/utils/site.py` helps: it takes a link apart to get the website's name, its icon and a colour.
 
-### 11. `Dockerfile` and `docker-compose.yml`: the lunch box
+### 11. Saved websites: your sticker book
+
+You click **Save website** and type `youtube.com`. It becomes a box with the website's icon on it.
+
+| File | Its job |
+| --- | --- |
+| `app/models/saved_site.py` | The table: who saved it, the address and the name |
+| `app/services/saved_service.py` | Gets, saves and removes the websites |
+| `app/routes/saved.py` | The addresses that the buttons send you to |
+
+You don't need to log in. A visitor gets a random name tag in a cookie, and the tag says which boxes are theirs. When you log in, your boxes move to your account.
+
+The icon comes from the website itself. First we try its big icon (`/apple-touch-icon.png`), then the small one (`/favicon.ico`). If it has neither, you see its first letter.
+
+### 12. `Dockerfile` and `docker-compose.yml`: the lunch box
 
 They pack the app with everything it needs, so it runs the same on any computer. You don't need them for normal use.
 
-### 12. `tests/`: the checkers
+### 13. `tests/`: the checkers
 
-`test_auth.py`, `test_api.py`, `test_design.py`, `test_highlight.py`, `test_spelling.py` and `test_web_pages.py` try the good and the bad cases. Run them with `pytest`.
+`test_auth.py`, `test_api.py`, `test_design.py`, `test_saved_sites.py`, `test_highlight.py`, `test_spelling.py` and `test_web_pages.py` try the good and the bad cases. Run them with `pytest`.
 
 ## One change in Member B's file
 
@@ -160,5 +177,9 @@ They pack the app with everything it needs, so it runs the same on any computer.
 **Can people use it without a mouse?** Yes. Tab goes from link to link, `/` jumps to the search box, Ctrl+K opens the palette, the arrows pick a line, Enter opens it and Esc closes it.
 
 **Where do the website icons come from?** Nearly every website keeps one at `/favicon.ico`. If it is missing, you see the first letter of the website's name.
+
+**Can I remove somebody else's saved website?** No. We look for the box number and the owner together, so another person's box is never found.
+
+**Why do you check the address of a saved website?** An address that starts with `javascript:` would run code when somebody clicks it. We only take `http` and `https`.
 
 **What can't it do?** The spelling checker only knows words from saved pages. If a wrong spelling is on some page, it counts as a real word. Admins can only be made by `scripts/seed.py`.

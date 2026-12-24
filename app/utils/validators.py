@@ -4,6 +4,7 @@ Each function returns the clean value, or raises ValueError with a message
 that can be shown on the page.
 """
 import re
+from urllib.parse import urlsplit
 
 MAX_QUERY_LENGTH = 200
 MAX_PAGES = 10_000
@@ -30,6 +31,33 @@ def validate_query(query):
     if len(query) > MAX_QUERY_LENGTH:
         raise ValueError(f"Search text can be at most {MAX_QUERY_LENGTH} characters")
     return query
+
+
+def validate_site_url(url):
+    """Return the address of a website, with https:// in front if it was left out."""
+    url = (url or "").strip()
+    if url and "://" not in url:
+        url = "https://" + url
+    problem = ValueError("Type a website address, like youtube.com")
+    try:
+        parts = urlsplit(url)
+        parts.port  # raises ValueError for javascript:alert(1)
+    except ValueError:
+        raise problem from None
+    # Only http and https: a javascript: link would run code when somebody clicks it.
+    if parts.scheme not in ("http", "https") or parts.username or re.search(r"\s", url):
+        raise problem
+    # At least two parts with a dot between them, like bbc.com
+    if not re.fullmatch(r"[\w-]+(\.[\w-]+)+", parts.hostname or "") or len(url) > 2048:
+        raise problem
+    return url
+
+
+def validate_site_name(name):
+    name = (name or "").strip()
+    if len(name) > 60:
+        raise ValueError("The name can be at most 60 characters")
+    return name
 
 
 def validate_page(page):

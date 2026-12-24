@@ -6,12 +6,10 @@
   {{ logo() }}
   <h1>Mini Search Engine</h1>
   {% include "_tabs.html" %}
-  {% set autofocus = true %}
-  {% include "_search_form.html" %}
-  <ul class="examples" aria-label="Examples">
-    <li><a class="example tint-0" href="{{ url_for('search.results', q='python') }}">python<small>one word</small></a></li>
-    <li><a class="example tint-2" href="{{ url_for('search.results', q='"new york"') }}">"new york"<small>exact phrase</small></a></li>
-    <li><a class="example tint-3" href="{{ url_for('search.results', q='python OR java') }}">python OR java<small>either word</small></a></li>
-  </ul>
+  <div id="palette" class="palette" {% if current_user %}data-history-url="{{ url_for('api.history') }}"{% endif %}>
+    {% with key = "Ctrl K" %}{% include "_palette_box.html" %}{% endwith %}
+  </div>
+  {% include "_saved.html" %}
 </div>
 {% endblock %}
+{% block palette %}{# It is already on the page. #}{% endblock %}
