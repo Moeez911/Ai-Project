@@ -1,5 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Mini Search Engine</h1>
-<p>The starter app is running. Search is not built yet.</p>
+<div class="narrow mx-auto py-5">
+  <h1 class="text-center mb-4">Mini Search Engine</h1>
+  {% set autofocus = true %}
+  {% include "_search_form.html" %}
+  <p class="text-secondary mt-3 mb-0">
+    Use quotes for an exact phrase, like <code>"new york"</code>. Use OR for either word, like <code>python OR java</code>.
+  </p>
+</div>
 {% endblock %}

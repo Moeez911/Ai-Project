@@ -36,7 +36,7 @@ def search(query, page=1, per_page=10):
 
     suggestion = None
     if terms and (not matches or len(term_ids) < len(terms)):
-        suggestion = _suggest(terms)
+        suggestion = _suggest(query)
 
     return {
         "results": results,
@@ -151,10 +151,10 @@ def make_snippet(content, terms):
     return ("... " if start > 0 else "") + snippet + (" ..." if end < len(words) else "")
 
 
-def _suggest(terms):
+def _suggest(query):
     """Ask Member C's spelling checker for a better query."""
     try:
-        return spelling.suggest(terms)
+        return spelling.suggest(query)
     except NotImplementedError:
         logger.debug("Spelling suggestions are not built yet")
         return None

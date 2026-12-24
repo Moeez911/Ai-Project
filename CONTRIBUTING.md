@@ -33,7 +33,7 @@ You can now save work to this repo. Your name appears in the Contributors list a
    python run.py
    ```
 
-4. Open http://localhost:5000. If you see the starter page, you are ready. Press Ctrl+C in the terminal to stop it.
+4. Open http://localhost:5000. If you see the search page, you are ready. Press Ctrl+C in the terminal to stop it.
 
 ## 3. Work on your part
 

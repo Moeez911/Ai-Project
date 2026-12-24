@@ -88,7 +88,7 @@ These are the only functions that cross member boundaries. Write them as stubs o
 | `text_processing.tokenize(text)` | B | indexer, query parser, highlighter (C) | list of stemmed tokens |
 | `indexer.rebuild_index()` | B | admin “Re-index” button | dict with pages, terms and postings counts |
 | `search_service.search(query, page=1, per_page=10)` | B | search route and API (C) | `{"results": [{"page_id", "url", "title", "score", "snippet"}], "total": int, "suggestion": str or None, "took_ms": float}` |
-| `spelling.suggest(query_terms)` | C | `search()` (B) | corrected query string, or None if every term exists |
+| `spelling.suggest(query)` | C | `search()` (B) | the query text with its misspelled words corrected, or None if there is nothing to correct |
 | `stats_service.get_stats()` | A | admin page (C) | pages, links, terms, last crawl, top 10 PageRank pages |
 
 ### Day 1 to 2 checklist
