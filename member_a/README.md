@@ -44,7 +44,7 @@ A’s job is to get 2,000+ real pages and their links into the database politely
 8. **Save** the page and its links, then update `crawl_jobs.pages_crawled` every 10 pages and commit, so the admin page can show live progress. Set `status` to `done` or `failed` at the end.
 9. After the crawl, fill `links.to_page_id` for every link whose `to_url` matches a crawled page.
 
-Good seed sites: `books.toscrape.com` and `quotes.toscrape.com` (built for practice scraping, about 1,000+ pages together) plus `docs.python.org/3/`. Check each site’s robots.txt first. At a 1 second delay across three domains, 2,000 pages takes roughly 15 to 20 minutes, so run the full crawl once, early (Day 6 or 7), and keep the `.db` file locally (never commit it).
+Good seed sites: `books.toscrape.com` and `quotes.toscrape.com` (built for practice scraping, about 1,000+ pages together) plus `docs.python.org/3/`. In our real crawl these gave 1,912 pages, so `nodejs.org/api/` and `nodejs.org/learn/` were added. Check each site’s robots.txt first. At a 1 second delay across three domains, 2,000 pages takes roughly 15 to 20 minutes, so run the full crawl once, early (Day 6 or 7), and keep the `.db` file locally (never commit it).
 
 ### How to compute PageRank
 

@@ -15,7 +15,7 @@ python scripts/crawl.py --pages 20
 
 The first makes 2 users and 30 sample pages. The second visits 20 real pages and builds the search index.
 
-For the demo, start clean: stop the app, delete `instance/search.db`, then run these. The big crawl takes about 20 to 40 minutes.
+For the demo, start clean: stop the app, delete `instance/search.db`, then run these. The big crawl takes about 20 minutes and saves about 2,070 pages.
 
 ```
 python scripts/seed.py --users-only
@@ -109,5 +109,7 @@ start_in_background(current_app._get_current_object(), job_id)
 **Why save after every page and not every 10?** SQLite lets only one person write at a time. If we held 10 pages unsaved while waiting 1 second between them, nobody else could save anything for 10 seconds.
 
 **Why does it stay inside the seed's folder?** Otherwise one link to Wikipedia would send it across the whole internet. From `https://docs.python.org/3/` it reads only pages under `/3/`.
+
+**Which sites do we crawl?** Books to Scrape and Quotes to Scrape (made for practice), the Python docs and the Node.js docs. The first three gave only 1,912 pages, so Node.js was added to pass 2,000. The list is `DEFAULT_SEEDS` in `scripts/crawl.py`.
 
 **What can't it do?** It doesn't run JavaScript, so pages that are drawn by JavaScript look empty. If the app is closed during a crawl, that job stays on `running`. The saved pages are kept, but you have to start a new job.

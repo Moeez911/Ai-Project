@@ -82,7 +82,7 @@ class Scope:
 def parse_page(html, url, encoding=None):
     """Return (title, clean text, list of full link URLs) for one page."""
     soup = BeautifulSoup(html, "html.parser", from_encoding=encoding)
-    title = soup.title.get_text(" ", strip=True) if soup.title else ""
+    title = " ".join(soup.title.get_text().split()) if soup.title else ""
 
     # Collect the links first, because many of them are in the menu we remove next.
     links = [resolve_url(url, tag["href"]) for tag in soup.find_all("a", href=True)]

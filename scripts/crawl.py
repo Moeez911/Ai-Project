@@ -1,6 +1,6 @@
 """Crawl real websites, then build the search index:  python scripts/crawl.py
 
-With no options it does the full crawl for the demo, which takes about 20 to 40
+With no options it does the full crawl for the demo, which takes about 20
 minutes. For a quick try:  python scripts/crawl.py --pages 20
 """
 import argparse
@@ -19,6 +19,8 @@ DEFAULT_SEEDS = [
     "https://books.toscrape.com/",
     "https://quotes.toscrape.com/",
     "https://docs.python.org/3/",
+    "https://nodejs.org/api/",
+    "https://nodejs.org/learn/",
 ]
 
 

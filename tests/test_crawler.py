@@ -157,10 +157,10 @@ def test_crawl_stays_in_the_seed_folder(app, web):
 def test_crawling_again_updates_the_page(app, web):
     web[SITE + "/"] = {"body": "<title>Old</title><a href='/a'>x</a>"}
     crawl()
-    web[SITE + "/"] = {"body": "<title>New</title><nav>menu</nav>text"}
+    web[SITE + "/"] = {"body": "<title>\n  New \n page</title><nav>menu</nav>text"}
     crawl()
     page = db.session.query(Page).one()
-    assert (page.title, page.content) == ("New", "text")
+    assert (page.title, page.content) == ("New page", "text")
     assert db.session.query(Link).count() == 0
 
 
