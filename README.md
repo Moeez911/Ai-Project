@@ -36,14 +36,16 @@ Open http://localhost:5000. You should see the search page. `seed.py` adds 30 sa
 
 Log in as `admin`, open **Admin**, paste a seed URL such as `https://quotes.toscrape.com/`, and click **Start crawl**. When the job says `done`, click **Re-index**. Only then can the new pages be found.
 
-For the full crawl of 4,000 pages, which takes about an hour:
+For the full crawl of 4,500 pages, which takes about an hour:
 
 ```
 python scripts/seed.py --users-only
 python scripts/crawl.py
 ```
 
-It reads articles from Simple English Wikipedia, lists of free videos from Wikimedia Commons, two practice sites and the Python and Node.js docs. To add a topic, write its Wikipedia name in `WIKI_TOPICS` in `scripts/crawl.py`.
+It reads Simple English Wikipedia, videos on Wikimedia Commons, Wikivoyage, NASA, The Conversation, Global Voices, the US National Park Service, USGS, MedlinePlus, MDN, and the Python and Node.js docs. To add a topic, write its Wikipedia name in `WIKI_TOPICS` in `scripts/crawl.py`. To add a website, put its address in `DEFAULT_SEEDS` there.
+
+It also adds about 80 famous websites, such as YouTube and Daraz, from the list in `app/services/famous_sites.py`. Those are not crawled: we save only the address and one sentence written by hand.
 
 **Already have an older copy?** Keep your database. Run `git pull`, then `pip install -r requirements.txt`, then `python scripts/crawl.py`. The new tables are added by themselves, pages you already have are updated, and your users stay. The new pages, pictures and videos can be found when it prints `Index built`.
 

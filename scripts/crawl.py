@@ -24,9 +24,9 @@ WIKI_TOPICS = """
     Cricket Association_football Basketball Tennis Olympic_Games Lionel_Messi Cristiano_Ronaldo Babar_Azam
     Movie Bollywood Shah_Rukh_Khan Marvel_Cinematic_Universe Harry_Potter Television Music Taylor_Swift Michael_Jackson Anime Video_game Minecraft
     Science Physics Chemistry Biology Mathematics Medicine Human_body Disease Albert_Einstein
-    Solar_System Moon Black_hole NASA SpaceX Earth Volcano Climate_change Weather
+    Solar_System Mars Moon Black_hole NASA SpaceX Earth Volcano Climate_change Weather
     Animal Cat Dog Bird Lion Dinosaur Shark Plant Food Pizza Rice
-    Computer Internet Artificial_intelligence Robot Smartphone Google Apple_Inc. Programming_language
+    Computer Internet Artificial_intelligence JavaScript Robot Smartphone Google Apple_Inc. Programming_language
     Car Aircraft Train Money Business Elon_Musk Imran_Khan
 """.split()
 

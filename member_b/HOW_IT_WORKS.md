@@ -49,6 +49,8 @@ Then it adds **PageRank**, which means how popular a page is with other pages. T
 
 Last comes the **title bonus**. If you type `new york` and a page is called "New York", that page is probably what you want, so it gets extra points. "New York City" gets a bit less, because only 2 of its 3 words match. Before this, a book that only mentioned The New York Times came first.
 
+The practice bookshop (books.toscrape.com and quotes.toscrape.com) keeps only 40% of its points. Its books are made up for practice, so real websites come first.
+
 ### 4. `app/services/query_parser.py`: the question reader
 
 It works out what you meant:

@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 K1 = 1.5  # how much repeating a word helps (higher = repeats keep helping)
 B = 0.75  # how much long pages are held back (0 = not at all, 1 = fully)
-TITLE_BONUS = 0.5  # how much a title that is exactly the query is worth
+TITLE_BONUS = 1.0  # a title that is exactly the query always beats a page that only mentions it
 PRACTICE_SITES = {"books.toscrape.com", "quotes.toscrape.com"}  # made-up shops for testing crawlers
 PRACTICE_WEIGHT = 0.4  # how much of their score they keep
 

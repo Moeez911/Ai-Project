@@ -176,6 +176,15 @@ def test_only_english_pages_are_saved(app, web, html, saved):
     assert (crawl().pages_crawled == 1) == saved
 
 
+def test_every_site_gets_a_turn(app, web):
+    sites = [f"http://site{number}.test" for number in range(5)]
+    for site in sites:
+        web[site + "/"] = links_to("/1", "/2", "/3")
+        web[site + "/1"] = web[site + "/2"] = web[site + "/3"] = links_to()
+    crawl("\n".join(site + "/" for site in sites), max_pages=5)
+    assert saved_urls() == set(sites)
+
+
 def test_crawl_stays_in_the_seed_folder(app, web):
     web[SITE + "/3/"] = links_to("a.html", "/2/old.html", "/3")
     web[SITE + "/3/a.html"] = links_to()

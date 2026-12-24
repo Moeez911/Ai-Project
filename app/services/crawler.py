@@ -154,10 +154,13 @@ class PoliteFetcher:
 
     def seconds_to_wait(self, host):
         """Return how long until we may ask this host again."""
+        return max(0.0, self.ready_at(host) - time.monotonic())
+
+    def ready_at(self, host):
+        """Return the moment from which we may ask this host again. A new host is always ready."""
         if host not in self.last_request:
             return 0.0
-        delay = self.site_delay.get(host, self.delay)
-        return max(0.0, self.last_request[host] + delay - time.monotonic())
+        return self.last_request[host] + self.site_delay.get(host, self.delay)
 
     def _get(self, url, **options):
         """Wait for our turn, then send one request."""
@@ -401,8 +404,8 @@ def _crawl(job, site_limits):
                 waiting.setdefault(host, []).append(number)
         if not waiting:
             break
-        # Visit the site that is ready first. While one site rests, we read another.
-        host = min(waiting, key=fetcher.seconds_to_wait)
+        # Visit the site that has been ready the longest. While one site rests, we read another.
+        host = min(waiting, key=fetcher.ready_at)
         number = min(waiting[host], key=lambda number: taken[number])
         taken[number] += 1
         url, depth = queues[number].popleft()
