@@ -1,8 +1,10 @@
 """BM25 ranking written by hand, blended with PageRank (Member B)."""
 import math
+from collections import Counter
 
 K1 = 1.5  # how much repeating a word helps (higher = repeats keep helping)
 B = 0.75  # how much long pages are held back (0 = not at all, 1 = fully)
+TITLE_BONUS = 0.5  # how much a title that is exactly the query is worth
 
 
 def idf(total_pages, doc_freq):
@@ -32,6 +34,20 @@ def bm25_scores(postings, page_lengths, total_pages, average_length):
     return scores
 
 
+def closest_matches(postings, word_count):
+    """Return the pages that have the most query words, for when no page has them all.
+
+    For "taylor swift songs", pages with 2 of the words win over pages with only
+    "swift", which could be about the bird. Pages with less than half of the
+    words are not close at all, so then nothing is returned.
+    """
+    words_on_page = Counter(page_id for pages in postings.values() for page_id in pages)
+    most = max(words_on_page.values(), default=0)
+    if most < word_count / 2:
+        return set()
+    return {page_id for page_id, words in words_on_page.items() if words == most}
+
+
 def min_max(scores):
     """Scale scores to 0..1, so BM25 and PageRank can be added fairly."""
     if not scores:
@@ -40,6 +56,24 @@ def min_max(scores):
     if low == high:  # all equal: avoid dividing by zero
         return dict.fromkeys(scores, 1.0 if high > 0 else 0.0)
     return {page_id: (score - low) / (high - low) for page_id, score in scores.items()}
+
+
+def title_share(terms, title_terms):
+    """Return how much of a title the query covers, from 0 to 1.
+
+    For the query "new york", the title "New York" gets 1 and "New York City"
+    gets 2/3. A title that misses a query word gets 0.
+    """
+    words = set(title_terms)
+    return len(terms) / len(words) if terms and terms <= words else 0.0
+
+
+def add_title_bonus(scores, shares):
+    """Lift the pages whose title is what was typed. Scores stay between 0 and 1."""
+    return {
+        page_id: (score + TITLE_BONUS * shares[page_id]) / (1 + TITLE_BONUS)
+        for page_id, score in scores.items()
+    }
 
 
 def blend(bm25, pagerank, bm25_weight):

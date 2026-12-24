@@ -36,12 +36,18 @@ Open http://localhost:5000. You should see the search page. `seed.py` adds 30 sa
 
 Log in as `admin`, open **Admin**, paste a seed URL such as `https://quotes.toscrape.com/`, and click **Start crawl**. When the job says `done`, click **Re-index**. Only then can the new pages be found.
 
-For the full crawl of about 2,070 pages, which takes about 20 minutes:
+For the full crawl of 4,000 pages, which takes about an hour:
 
 ```
 python scripts/seed.py --users-only
 python scripts/crawl.py
 ```
+
+It reads articles from Simple English Wikipedia, lists of free videos from Wikimedia Commons, two practice sites and the Python and Node.js docs. To add a topic, write its Wikipedia name in `WIKI_TOPICS` in `scripts/crawl.py`.
+
+**Already have an older copy?** Keep your database. Run `git pull`, then `pip install -r requirements.txt`, then `python scripts/crawl.py`. The new tables are added by themselves, pages you already have are updated, and your users stay. The new pages, pictures and videos can be found when it prints `Index built`.
+
+The search engine knows only the pages it has crawled. It cannot find everything that Google can.
 
 ## JSON API
 
@@ -50,6 +56,8 @@ The full list, with a button to try each call, is at http://localhost:5000/apido
 | Method and path | Who | Returns |
 | --- | --- | --- |
 | `GET /api/search?q=&page=` | anyone | search results |
+| `GET /api/images?q=&page=` | anyone | pictures |
+| `GET /api/videos?q=&page=` | anyone | videos |
 | `GET /api/history` | logged in | your last 50 searches |
 | `POST /api/admin/crawl` | admin | the new job id |
 | `GET /api/admin/jobs` | admin | crawl jobs and their progress |

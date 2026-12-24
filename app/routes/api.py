@@ -7,6 +7,7 @@ from flask import Blueprint, abort, current_app, g, jsonify, request
 from app.services import history_service
 from app.services.crawler import create_job, start_in_background
 from app.services.indexer import rebuild_index
+from app.services.media_search import search_images, search_videos
 from app.services.search_service import search
 from app.services.stats_service import get_jobs
 from app.utils.decorators import admin_required, login_required
@@ -24,18 +25,52 @@ def search_pages():
       - {name: q, in: query, type: string, required: true, description: What to search for}
       - {name: page, in: query, type: integer, default: 1}
     responses:
-      200: {description: "results, total, suggestion and took_ms"}
+      200: {description: "results, total, suggestion, partial and took_ms"}
       400: {description: The query or the page number is wrong}
     """
-    try:
-        query = validate_query(request.args.get("q"))
-        page = validate_page(request.args.get("page"))
-    except ValueError as error:
-        abort(400, str(error))
+    query, page = _read_search()
     answer = search(query, page)
     if page == 1:
         history_service.save_search(query, answer["total"], g.user.id if g.user else None)
     return jsonify(answer)
+
+
+@api_bp.get("/images")
+def images():
+    """Search the pictures on the saved pages
+    ---
+    tags: [Search]
+    parameters:
+      - {name: q, in: query, type: string, required: true, description: What to search for}
+      - {name: page, in: query, type: integer, default: 1}
+    responses:
+      200: {description: "results, total, suggestion, partial and took_ms"}
+      400: {description: The query or the page number is wrong}
+    """
+    return jsonify(search_images(*_read_search()))
+
+
+@api_bp.get("/videos")
+def videos():
+    """Search the videos on the saved pages
+    ---
+    tags: [Search]
+    parameters:
+      - {name: q, in: query, type: string, required: true, description: What to search for}
+      - {name: page, in: query, type: integer, default: 1}
+    responses:
+      200: {description: "results, total, suggestion, partial and took_ms"}
+      400: {description: The query or the page number is wrong}
+    """
+    return jsonify(search_videos(*_read_search()))
+
+
+def _read_search():
+    """Return (query, page) from the address, or answer with error 400."""
+    try:
+        return validate_query(request.args.get("q")), validate_page(request.args.get("page"))
+    except ValueError as error:
+        abort(400, str(error))
 
 
 @api_bp.get("/history")

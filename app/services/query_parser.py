@@ -40,3 +40,26 @@ def parse_query(query):
                 groups[-1].phrases.append([(term, spot - first) for term, spot in tokens])
 
     return [group for group in groups if group.terms or group.phrases]
+
+
+def can_relax(query, groups):
+    """Return True if pages with only some of the words may be shown when none has them all.
+
+    Not for "phrases", AND or OR: whoever types those wants exactly that.
+    """
+    return (
+        len(groups) == 1
+        and len(set(groups[0].terms)) > 1
+        and not groups[0].phrases
+        and not re.search(r"\bAND\b", query)
+    )
+
+
+def has_phrase(phrase, text):
+    """Return True if the words of a phrase stand side by side in a short text."""
+    spots = set(tokenize_with_positions(text))
+    first_term = phrase[0][0]
+    return any(
+        all((term, start + offset) in spots for term, offset in phrase)
+        for word, start in spots if word == first_term
+    )

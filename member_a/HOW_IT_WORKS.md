@@ -15,7 +15,7 @@ python scripts/crawl.py --pages 20
 
 The first makes 2 users and 30 sample pages. The second visits 20 real pages and builds the search index.
 
-For the demo, start clean: stop the app, delete `instance/search.db`, then run these. The big crawl takes about 20 minutes and saves about 2,070 pages.
+For the demo, start clean: stop the app, delete `instance/search.db`, then run these. The big crawl takes about an hour and saves 4,000 pages.
 
 ```
 python scripts/seed.py --users-only
@@ -26,7 +26,7 @@ python scripts/crawl.py
 
 ### 1. `app/models/`: the shelves
 
-A table is a shelf, and each file describes one shelf. There are 7:
+A table is a shelf, and each file describes one shelf. There are 9:
 
 | File | What is on the shelf |
 | --- | --- |
@@ -35,6 +35,8 @@ A table is a shelf, and each file describes one shelf. There are 7:
 | `page.py` | Each web page: address, title, text, popularity |
 | `link.py` | Each arrow from one page to another |
 | `query.py` | Each search somebody typed |
+| `media.py` | Each picture and video seen on a page: its address, the words about it, its size |
+| `media_posting.py` | The word list for pictures and videos |
 | `term.py`, `posting.py` | The word list for Member B's index |
 
 A **foreign key** is a string tied between two shelves. `link.from_page_id` is tied to a page, so we always know where the arrow starts.
@@ -47,7 +49,7 @@ The robot has a to-do list. It does this again and again:
 2. **Ask permission.** Each website has a rules file called `robots.txt`. If it says no, the robot doesn't go in.
 3. **Wait its turn.** It waits 1 second between visits to the same website, so it doesn't bother it. While one website rests, it visits another.
 4. Download the page. If the page is missing, slow or not a web page, write that down and carry on.
-5. Save the title and the text, without the menus and the code.
+5. Save the title and the text, without the menus and the code. Write down the pictures and videos too.
 6. Put the new links at the **end** of the list, unless it has seen them before.
 
 It stops when the list is empty or it has enough pages. Then it joins the arrows: if a link points to a page we saved, it writes down that page's id.
@@ -65,6 +67,18 @@ The main functions:
 | `create_job` | Checks the settings and saves a new job |
 | `run_crawl` | Runs a job, and marks it `done` or `failed` |
 | `start_in_background` | Runs a job on the side, so the website doesn't freeze |
+
+### 2b. `app/services/media_parser.py`: the picture spotter
+
+The robot can't look at a picture. It has no eyes. So it reads the **words around** the picture:
+
+- the `alt` text, which people write for blind visitors,
+- the caption printed under it,
+- the name of the file, such as `Lahore_Fort.jpg`.
+
+It finds a video in three places: a video file on the page, a YouTube player inside the page, or a link to YouTube, Vimeo or Dailymotion.
+
+It skips tiny pictures (smaller than 80 dots), because those are icons and buttons. It saves only the **address** of each picture, like writing down where a painting hangs. It never copies the painting.
 
 ### 3. `app/services/pagerank.py`: the popularity contest
 
@@ -110,6 +124,14 @@ start_in_background(current_app._get_current_object(), job_id)
 
 **Why does it stay inside the seed's folder?** Otherwise one link to Wikipedia would send it across the whole internet. From `https://docs.python.org/3/` it reads only pages under `/3/`.
 
-**Which sites do we crawl?** Books to Scrape and Quotes to Scrape (made for practice), the Python docs and the Node.js docs. The first three gave only 1,912 pages, so Node.js was added to pass 2,000. The list is `DEFAULT_SEEDS` in `scripts/crawl.py`.
+**Which sites do we crawl?** Simple English Wikipedia for general topics, Wikimedia Commons for videos, Books to Scrape and Quotes to Scrape (made for practice), the Python docs and the Node.js docs. The list is `DEFAULT_SEEDS` in `scripts/crawl.py`.
+
+**How do you stop one topic from filling the whole crawl?** Every seed has its own to-do list, and the lists of one website take turns. So Pakistan, football and space each get a fair share.
+
+**What if one page has two addresses?** `/wiki/Einstein` and `/wiki/Albert_Einstein` show the same article. The page's HTML names its main address (`rel="canonical"`), and we save it under that one only.
+
+**Why do you skip pages such as `File:` and `Talk:` on Wikipedia?** They are for the people who write Wikipedia, not for readers.
+
+**Are you allowed to show other people's pictures?** We show them from their own website and link to the page they came from, like other search engines do. We keep no copies.
 
 **What can't it do?** It doesn't run JavaScript, so pages that are drawn by JavaScript look empty. If the app is closed during a crawl, that job stays on `running`. The saved pages are kept, but you have to start a new job.

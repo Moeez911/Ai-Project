@@ -143,7 +143,7 @@ They pack the app with everything it needs, so it runs the same on any computer.
 
 **How do you know how many pages of results there are?** Total divided by 10, rounded up.
 
-**Why does the crawl run in a thread?** It can take 20 minutes. Without a thread, the browser would wait all that time.
+**Why does the crawl run in a thread?** It can take an hour. Without a thread, the browser would wait all that time.
 
 **Why does edit distance use a table?** Each box asks: what is the cheapest way to get here, by adding, removing or replacing a letter? It uses the boxes already filled, so nothing is worked out twice. This is **dynamic programming**. We keep only two rows, because the older ones aren't needed.
 

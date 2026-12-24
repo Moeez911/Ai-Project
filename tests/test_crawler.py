@@ -147,6 +147,16 @@ def test_http_copy_of_an_https_page_is_not_saved_twice(app, web):
     assert db.session.query(Link).filter(Link.to_page_id.is_(None)).count() == 0
 
 
+def test_one_page_with_two_addresses_is_saved_once(app, web):
+    article = {"body": "<link rel='canonical' href='/Albert_Einstein'><title>Albert Einstein</title>text"}
+    web[SITE + "/"] = links_to("/Einstein", "/Albert_Einstein", "/other")
+    web[SITE + "/Einstein"] = web[SITE + "/Albert_Einstein"] = article
+    web[SITE + "/other"] = {"body": "<link rel='canonical' href='http://evil.test/'>text"}
+    crawl()
+    assert saved_urls() == {SITE, SITE + "/Albert_Einstein", SITE + "/other"}
+    assert db.session.query(Link).filter(Link.to_page_id.is_(None)).count() == 0
+
+
 def test_crawl_stays_in_the_seed_folder(app, web):
     web[SITE + "/3/"] = links_to("a.html", "/2/old.html", "/3")
     web[SITE + "/3/a.html"] = links_to()

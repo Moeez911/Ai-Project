@@ -5,7 +5,7 @@ from app.services.indexer import rebuild_index
 def test_index_has_correct_term_freq_and_doc_freq(add_pages):
     counts = add_pages("cat cat dog", "cat bird", "fish")
 
-    assert counts == {"pages": 3, "terms": 4, "postings": 5}
+    assert counts == {"pages": 3, "terms": 4, "postings": 5, "media": 0}
     cat = db.session.query(Term).filter_by(term="cat").one()
     assert cat.doc_freq == 2
     posting = db.session.query(Posting).filter_by(term_id=cat.id, page_id=1).one()

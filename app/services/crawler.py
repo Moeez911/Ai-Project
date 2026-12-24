@@ -5,17 +5,19 @@ It stays inside the folder of each seed URL, so it never wanders off across the
 whole web. For https://docs.python.org/3/ that means only pages under /3/.
 """
 import logging
+import re
 import threading
 import time
 from collections import deque
-from urllib.parse import urljoin, urlsplit, urlunsplit
+from urllib.parse import unquote, urljoin, urlsplit, urlunsplit
 from urllib.robotparser import RobotFileParser
 
 import requests
 from bs4 import BeautifulSoup
 
 from app.config import Config
-from app.models import CrawlJob, Link, Page, db, utc_now
+from app.models import CrawlJob, Link, Media, Page, db, utc_now
+from app.services.media_parser import find_media
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +30,16 @@ SKIP_EXTENSIONS = (
     ".gz", ".ico", ".jpeg", ".jpg", ".js", ".json", ".mp3", ".mp4", ".pdf", ".png", ".ppt",
     ".pptx", ".svg", ".tar", ".tgz", ".txt", ".webp", ".xls", ".xlsx", ".xml", ".zip",
 )
+
+# Wikipedia pages that are for its writers, not its readers. Films and books may
+# have a colon in their name too, so only these names are skipped. A seed may be
+# one of them, because somebody chose it.
+WIKI_WORK_PAGES = re.compile(
+    r"/wiki/(Special|Talk|User|Wikipedia|WP|Commons|Creator|File|Media|MediaWiki|Template|Help|Category|Portal|Draft"
+    r"|Module|Book|TimedText|[A-Za-z]+_talk):", re.IGNORECASE
+)
+# The name of the website at the end of every title. Without it the titles say more.
+SITE_NAME = re.compile(r" [-–—|] (?:[^-–—|]*Wikipedia[^-–—|]*|Wikimedia Commons|Books to Scrape - Sandbox)$")
 
 
 # ---------- URLs ----------
@@ -55,6 +67,14 @@ def normalize_url(base, href):
     return urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/"), parts.query, ""))
 
 
+def is_wiki_work_page(url):
+    """Return True for Wikipedia's talk pages, file pages, "edit this page" and so on."""
+    parts = urlsplit(url)
+    return bool(WIKI_WORK_PAGES.match(unquote(parts.path))) or (
+        parts.path.startswith("/wiki/") and bool(parts.query)
+    )
+
+
 class Scope:
     """The part of the web that one crawl may visit: the folder of each seed URL."""
 
@@ -80,17 +100,39 @@ class Scope:
 # ---------- Reading a page ----------
 
 def parse_page(html, url, encoding=None):
-    """Return (title, clean text, list of full link URLs) for one page."""
+    """Return (title, clean text, list of full link URLs, pictures and videos) for one page."""
     soup = BeautifulSoup(html, "html.parser", from_encoding=encoding)
     title = " ".join(soup.title.get_text().split()) if soup.title else ""
+    title = SITE_NAME.sub("", title).removeprefix("Category:")
+
+    # The article on Wikipedia. The links around it go to 300 other languages.
+    article = soup.select_one("#mw-content-text")
 
     # Collect the links first, because many of them are in the menu we remove next.
-    links = [resolve_url(url, tag["href"]) for tag in soup.find_all("a", href=True)]
+    links = [resolve_url(url, tag["href"]) for tag in (article or soup).find_all("a", href=True)]
     links = list(dict.fromkeys(link for link in links if link))
 
-    for tag in soup(["title", "script", "style", "nav", "footer"]):
+    for tag in soup.select("title, script, style, nav, footer, [role=navigation], .mw-editsection, .reference"):
         tag.decompose()
-    return title[:500], soup.get_text(" ", strip=True), links
+    # If the page says which part is the main part, leave out the menus around it.
+    main = article or soup.select_one("main, [role=main]")
+    content = main if main and main.get_text(strip=True) else soup
+    return title[:500], content.get_text(" ", strip=True), links, find_media(content, url)
+
+
+def main_address(html, url):
+    """Return the address the page itself calls its main one, or `url` if it names none.
+
+    /wiki/Einstein and /wiki/Albert_Einstein show the same article. Both say that
+    the second is the main address, so the article is saved only once.
+    """
+    for tag in re.findall(rb"<link\b[^>]*>", html):
+        link = BeautifulSoup(tag, "html.parser").link
+        if link and "canonical" in (link.get("rel") or []):
+            main = resolve_url(url, link.get("href") or "")
+            same_site = main and urlsplit(main).netloc == urlsplit(url).netloc
+            return main if same_site else url
+    return url
 
 
 class PoliteFetcher:
@@ -190,7 +232,7 @@ def save_page(job_id, url, depth, response, scope):
     """Save one page and its links. Return the full link URLs found on it."""
     header = response.headers.get("Content-Type", "").lower()
     encoding = response.encoding if "charset" in header else None  # None = look inside the page
-    title, content, links = parse_page(response.content, response.url, encoding)
+    title, content, links, media = parse_page(response.content, response.url, encoding)
     links = list(dict.fromkeys(scope.prefer_https(link) for link in links))
 
     page = db.session.query(Page).filter_by(url=url).first()
@@ -210,7 +252,22 @@ def save_page(job_id, url, depth, response, scope):
     db.session.query(Link).filter_by(from_page_id=page.id).delete()
     targets = dict.fromkeys(normalize_url(link, "") for link in links)
     db.session.add_all(Link(from_page_id=page.id, to_url=target) for target in targets)
+    _save_media(page.id, media)
     return links
+
+
+def _save_media(page_id, found):
+    """Save the pictures and videos of one page. Rows that are still right keep their id."""
+    old = {(row.kind, row.url): row for row in db.session.query(Media).filter_by(page_id=page_id)}
+    for item in found:
+        row = old.pop((item["kind"], item["url"]), None)
+        if row is None:
+            row = Media(page_id=page_id)
+            db.session.add(row)
+        for name, value in item.items():
+            setattr(row, name, value)
+    for row in old.values():  # no longer on the page
+        db.session.delete(row)
 
 
 def resolve_links(redirects=None):
@@ -300,39 +357,52 @@ def run_crawl(job_id):
 
 
 def _crawl(job):
-    """The crawl itself: a breadth-first search, with one queue for each site."""
+    """The crawl itself: a breadth-first search, with one queue for each seed.
+
+    The seeds of one site take turns. If they shared one queue, the first topic
+    would fill the crawl and the last topics would never be reached.
+    """
     # Copied out of the row, because these are read thousands of times.
     job_id, max_pages, max_depth = job.id, job.max_pages, job.max_depth
     seeds = job.seed_urls.split()
     scope = Scope(seeds)
     fetcher = PoliteFetcher(job.delay_seconds)
 
-    queues = {}      # host -> queue of (url, depth)
+    queues = [deque() for _ in seeds]  # for each seed: a queue of (url, depth)
+    taken = [0] * len(seeds)           # how many URLs were taken from each queue
     seen = set()     # every URL that was ever queued, so none is queued twice
     saved = set()    # every URL this job has saved
     redirects = {}   # old URL -> the URL it sent us to
 
-    def add(url, depth):
+    def add(number, url, depth):
         key = normalize_url(url, "")
         if key not in seen and scope.contains(url):
             seen.add(key)
-            queues.setdefault(urlsplit(url).netloc, deque()).append((url, depth))
+            queues[number].append((url, depth))
 
-    for seed in seeds:
-        add(seed, 0)
+    for number, seed in enumerate(seeds):
+        add(number, seed, 0)
 
     while len(saved) < max_pages:
-        waiting = [host for host, queue in queues.items() if queue]
+        waiting = {}  # host -> the numbers of its queues that are not empty
+        for number, queue in enumerate(queues):
+            if queue:
+                waiting.setdefault(urlsplit(queue[0][0]).netloc, []).append(number)
         if not waiting:
             break
         # Visit the site that is ready first. While one site rests, we read another.
         host = min(waiting, key=fetcher.seconds_to_wait)
-        url, depth = queues[host].popleft()
+        number = min(waiting[host], key=lambda number: taken[number])
+        taken[number] += 1
+        url, depth = queues[number].popleft()
 
         fetched = fetcher.fetch(url, scope)
         if fetched is None:
             continue
         final_url, response = fetched
+        main_url = scope.prefer_https(main_address(response.content, final_url))
+        if scope.contains(main_url):
+            final_url = main_url
         page_url, asked_url = normalize_url(final_url, ""), normalize_url(url, "")
         if page_url != asked_url:
             redirects[asked_url] = page_url
@@ -348,8 +418,11 @@ def _crawl(job):
         db.session.commit()
         logger.info("Saved %s/%s (depth %s): %s", len(saved), max_pages, depth, page_url)
 
-        if depth < max_depth:
+        # A list such as Category:Videos_of_cats is read for its videos only.
+        # Its links go to galleries in many languages, which would fill the crawl.
+        if depth < max_depth and not is_wiki_work_page(url):
             for link in links:
-                add(link, depth + 1)
+                if not is_wiki_work_page(link):
+                    add(number, link, depth + 1)
 
     resolve_links(redirects)

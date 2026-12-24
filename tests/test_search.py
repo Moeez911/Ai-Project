@@ -2,6 +2,7 @@ import pytest
 
 from app.models import Page, db
 from app.services import ranking, spelling
+from app.services.indexer import rebuild_index
 from app.services.search_service import search
 
 
@@ -80,3 +81,19 @@ def test_snippet_shows_text_around_the_match(add_pages):
     assert "Python is fun" in snippet
     assert snippet.startswith("... ") and snippet.endswith(" ...")
     assert len(snippet.split()) == 32
+
+
+def test_title_that_is_the_query_beats_a_page_that_only_mentions_it(app):
+    texts = {"New York": "a big city", "Tipping the Velvet": "new york new york new york", "New York City Guide": "maps"}
+    for number, (title, text) in enumerate(texts.items(), start=1):
+        db.session.add(Page(id=number, url=f"http://test/{number}", title=title, content=text))
+    db.session.commit()
+    rebuild_index()
+    assert found("new york")[0] == 1
+
+
+def test_title_share():
+    assert ranking.title_share({"new", "york"}, ["new", "york"]) == 1
+    assert ranking.title_share({"new", "york"}, ["new", "york", "citi", "guid"]) == 0.5
+    assert ranking.title_share({"new", "york"}, ["new", "music"]) == 0
+    assert ranking.title_share(set(), []) == 0
