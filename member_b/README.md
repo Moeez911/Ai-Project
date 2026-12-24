@@ -72,16 +72,16 @@ To blend in PageRank, scale both scores to 0 to 1 over the candidate pages (min-
 - **Parsing**: split the query into groups on the word `OR` (uppercase). Inside each group, terms are joined by AND, which is also the default with no operator. Text in double quotes is a phrase. So `"machine learning" python OR java` means (phrase AND python) OR java. No brackets needed.
 - **AND** = intersect the sets of page ids from each term’s postings. **OR** = union of the groups.
 - **Phrase**: first AND the phrase’s terms, then keep a page only if there is a position p where term 1 is at p, term 2 at p+1, and so on.
-- **Spelling**: built by C. When a query has no results or unknown terms, `search()` calls `spelling.suggest(terms)` and puts the answer in `suggestion`.
+- **Spelling**: built by C. When a query has no results or unknown terms, `search()` calls `spelling.suggest(query)` and puts the answer in `suggestion`.
 
 ### B’s tests (6)
 
-- [ ] `tokenize` lowercases, removes punctuation and stop words
-- [ ] `tokenize` stems “running” and “runs” to the same token
-- [ ] Indexer gives correct term_freq and doc_freq for 3 tiny hand-made pages
-- [ ] BM25 ranks a page with more matches above a page with fewer
-- [ ] AND returns only pages containing both terms; OR returns pages containing either
-- [ ] Phrase search matches “new york” but not a page with “york new”
+- [x] `tokenize` lowercases, removes punctuation and stop words
+- [x] `tokenize` stems “running” and “runs” to the same token
+- [x] Indexer gives correct term_freq and doc_freq for 3 tiny hand-made pages
+- [x] BM25 ranks a page with more matches above a page with fewer
+- [x] AND returns only pages containing both terms; OR returns pages containing either
+- [x] Phrase search matches “new york” but not a page with “york new”
 
 Run these on an in-memory SQLite database (`sqlite:///:memory:`) with fixtures, never the real crawl.
 
