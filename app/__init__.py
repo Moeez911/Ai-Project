@@ -1,6 +1,6 @@
 """Build the app and join all its parts (Member C)."""
 from flasgger import Swagger
-from flask import Flask, g, session
+from flask import Flask, g, request, session
 
 from app.config import Config
 from app.models import db
@@ -11,6 +11,7 @@ from app.routes.search import search_bp
 from app.services import auth_service
 from app.utils.errors import register_error_handlers
 from app.utils.logging_config import setup_logging
+from app.utils.site import site_info
 
 API_DOCS = {
     "info": {
@@ -19,6 +20,13 @@ API_DOCS = {
         "version": "1.0",
     },
 }
+
+# The tabs above the results: (route, label, icon).
+SECTIONS = [
+    ("search.results", "All", "search"),
+    ("search.images", "Images", "image"),
+    ("search.videos", "Videos", "video"),
+]
 
 
 def create_app(config=None):
@@ -46,6 +54,17 @@ def create_app(config=None):
     def share_user():
         """Let every template use `current_user`."""
         return {"current_user": g.get("user")}
+
+    @app.context_processor
+    def share_sections():
+        """Tell the templates which tabs there are and which one is open."""
+        sections = [section for section in SECTIONS if section[0] in app.view_functions]
+        # On the home page the tab is in the address: /?tab=images
+        wanted = f"search.{request.args['tab']}" if "tab" in request.args else request.endpoint
+        is_section = wanted in [name for name, _, _ in sections]
+        return {"sections": sections, "section": wanted if is_section else "search.results"}
+
+    app.add_template_filter(site_info, "site")
 
     with app.app_context():
         db.create_all()

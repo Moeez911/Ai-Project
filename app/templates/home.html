@@ -1,11 +1,17 @@
 {% extends "base.html" %}
+{% from "_macros.html" import logo %}
+{% block topbar %}{% endblock %}
 {% block content %}
-<div class="narrow mx-auto py-5">
-  <h1 class="text-center mb-4">Mini Search Engine</h1>
+<div class="home">
+  {{ logo() }}
+  <h1>Mini Search Engine</h1>
+  {% include "_tabs.html" %}
   {% set autofocus = true %}
   {% include "_search_form.html" %}
-  <p class="text-secondary mt-3 mb-0">
-    Use quotes for an exact phrase, like <code>"new york"</code>. Use OR for either word, like <code>python OR java</code>.
-  </p>
+  <ul class="examples" aria-label="Examples">
+    <li><a class="example tint-0" href="{{ url_for('search.results', q='python') }}">python<small>one word</small></a></li>
+    <li><a class="example tint-2" href="{{ url_for('search.results', q='"new york"') }}">"new york"<small>exact phrase</small></a></li>
+    <li><a class="example tint-3" href="{{ url_for('search.results', q='python OR java') }}">python OR java<small>either word</small></a></li>
+  </ul>
 </div>
 {% endblock %}

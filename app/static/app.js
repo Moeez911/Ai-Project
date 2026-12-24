@@ -4,6 +4,50 @@ function localTime(text) {
   return text ? new Date(text).toLocaleString() : "";
 }
 
+// Menu buttons: remember what the person picked, so the next page looks the same.
+document.getElementById("theme-button").addEventListener("click", () => {
+  page.dataset.bsTheme = page.dataset.bsTheme === "dark" ? "light" : "dark";
+  localStorage.setItem("theme", page.dataset.bsTheme);
+});
+
+const sidebarButton = document.getElementById("sidebar-button");
+sidebarButton.setAttribute("aria-expanded", page.dataset.sidebar === "open");
+sidebarButton.addEventListener("click", () => {
+  page.dataset.sidebar = page.dataset.sidebar === "open" ? "closed" : "open";
+  sidebarButton.setAttribute("aria-expanded", page.dataset.sidebar === "open");
+  localStorage.setItem("sidebar", page.dataset.sidebar);
+});
+
+// Press / to jump to the search box, unless you are already typing somewhere.
+document.addEventListener("keydown", (event) => {
+  const box = document.querySelector(".search-box input");
+  const busy = document.activeElement.matches("input, textarea, select") || document.querySelector("dialog[open]");
+  if (event.key !== "/" || event.ctrlKey || event.metaKey || busy || !box) return;
+  event.preventDefault();
+  box.focus();
+  box.select();
+});
+
+// Show a website's icon once it has loaded. Until then you see its first letter.
+for (const picture of document.querySelectorAll(".favicon img")) {
+  const show = () => picture.classList.add("loaded");
+  if (picture.complete && picture.naturalWidth) show();
+  else picture.addEventListener("load", show);
+}
+
+// The eyes of the big logo look at the mouse.
+const bigLogo = document.querySelector(".home .logo");
+if (bigLogo && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+  document.addEventListener("pointermove", (event) => {
+    const box = bigLogo.getBoundingClientRect();
+    // At most 4 steps in each direction, or the eyes would leave the glass.
+    const look = (distance) => Math.max(-1, Math.min(1, distance / 200)) * 4;
+    const x = look(event.clientX - (box.left + box.width / 2));
+    const y = look(event.clientY - (box.top + box.height / 2));
+    bigLogo.querySelector(".logo-eyes").style.transform = `translate(${x}px, ${y}px)`;
+  });
+}
+
 // The server sends times in UTC. Show them in the reader's own time.
 for (const time of document.querySelectorAll("time")) {
   time.textContent = localTime(time.dateTime);

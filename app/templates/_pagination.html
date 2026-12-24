@@ -1,0 +1,21 @@
+{% if last_page > 1 and answer.results %}
+  <nav aria-label="Result pages">
+    <ul class="pagination flex-wrap">
+      <li class="page-item {{ 'disabled' if page == 1 }}">
+        <a class="page-link" {% if page > 1 %}href="{{ url_for(section, q=query, page=page - 1) }}"{% endif %}>Previous</a>
+      </li>
+      {% for number in buttons %}
+        {% if number is none %}
+          <li class="page-item disabled"><span class="page-link">...</span></li>
+        {% else %}
+          <li class="page-item {{ 'active' if number == page }}">
+            <a class="page-link" {% if number == page %}aria-current="page"{% endif %} href="{{ url_for(section, q=query, page=number) }}">{{ number }}</a>
+          </li>
+        {% endif %}
+      {% endfor %}
+      <li class="page-item {{ 'disabled' if page == last_page }}">
+        <a class="page-link" {% if page < last_page %}href="{{ url_for(section, q=query, page=page + 1) }}"{% endif %}>Next</a>
+      </li>
+    </ul>
+  </nav>
+{% endif %}

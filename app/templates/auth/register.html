@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Register - Mini Search Engine{% endblock %}
+{% block topbar %}{% endblock %}
 {% block content %}
-<form method="post" class="form-box mx-auto">
-  <h1 class="h3">Register</h1>
+<form method="post" class="surface form-box">
+  <h1>Register</h1>
   <label class="form-label mt-3" for="username">Username</label>
   <input class="form-control" id="username" name="username" value="{{ request.form.username }}" autocomplete="username"
          minlength="3" maxlength="30" required autofocus aria-describedby="username-help">

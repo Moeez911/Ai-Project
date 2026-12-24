@@ -1,54 +1,32 @@
 {% extends "base.html" %}
+{% from "_macros.html" import favicon %}
 {% block title %}{{ query }} - Mini Search Engine{% endblock %}
 {% block content %}
-<div class="results">
-  <h1 class="visually-hidden">Search results</h1>
-  {% include "_search_form.html" %}
-
-  <p class="text-secondary mt-3">
-    About {{ "{:,}".format(answer.total) }} result{{ "" if answer.total == 1 else "s" }}
-    ({{ "%.2f"|format(answer.took_ms / 1000) }} s)
-  </p>
-
-  {% if answer.suggestion %}
-    <p class="fs-5">Did you mean <a href="{{ url_for('search.results', q=answer.suggestion) }}">{{ answer.suggestion }}</a>?</p>
-  {% endif %}
-
-  {% for result in answer.results %}
-    <article class="mb-4">
-      <h2 class="h5 mb-0"><a href="{{ result.url }}">{{ highlight(result.title, query) }}</a></h2>
-      <div class="small text-success text-break">{{ result.url }}</div>
-      <p class="mb-0 text-break">{{ highlight(result.snippet, query) }}</p>
-      <div class="small text-secondary">Score {{ "%.4f"|format(result.score) }}</div>
-    </article>
-  {% else %}
-    {% if answer.total %}
-      <p>There are only {{ last_page }} pages of results. <a href="{{ url_for('search.results', q=query) }}">Go to page 1</a></p>
-    {% else %}
-      <p>No page matches this search. Try fewer words, or put OR between them.</p>
-    {% endif %}
-  {% endfor %}
-
-  {% if last_page > 1 and answer.results %}
-    <nav aria-label="Result pages">
-      <ul class="pagination flex-wrap">
-        <li class="page-item {{ 'disabled' if page == 1 }}">
-          <a class="page-link" {% if page > 1 %}href="{{ url_for('search.results', q=query, page=page - 1) }}"{% endif %}>Previous</a>
-        </li>
-        {% for number in buttons %}
-          {% if number is none %}
-            <li class="page-item disabled"><span class="page-link">...</span></li>
-          {% else %}
-            <li class="page-item {{ 'active' if number == page }}">
-              <a class="page-link" {% if number == page %}aria-current="page"{% endif %} href="{{ url_for('search.results', q=query, page=number) }}">{{ number }}</a>
-            </li>
-          {% endif %}
-        {% endfor %}
-        <li class="page-item {{ 'disabled' if page == last_page }}">
-          <a class="page-link" {% if page < last_page %}href="{{ url_for('search.results', q=query, page=page + 1) }}"{% endif %}>Next</a>
-        </li>
-      </ul>
-    </nav>
-  {% endif %}
+<h1 class="visually-hidden">Search results</h1>
+{% include "_tabs.html" %}
+<div class="columns">
+  <div>
+    {% include "_summary.html" %}
+    {% for result in answer.results %}
+      {% set site = result.url|site %}
+      <article class="surface result">
+        <div class="result-site">
+          {{ favicon(site) }}
+          <span class="site-name">{{ site.name }}</span>
+          <span class="site-path">{{ site.path }}</span>
+          <span class="score" title="How well this page matches, from 0 to 1">{{ "%.4f"|format(result.score) }}</span>
+        </div>
+        <div class="result-body">
+          <div>
+            <h2><a class="stretched-link" href="{{ result.url }}">{{ highlight(result.title, query) }}</a></h2>
+            <p>{{ highlight(result.snippet, query) }}</p>
+          </div>
+          {% if result.thumbnail %}<img class="thumbnail" src="{{ result.thumbnail }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+        </div>
+      </article>
+    {% endfor %}
+    {% include "_pagination.html" %}
+  </div>
+  {% include "_panel.html" %}
 </div>
 {% endblock %}

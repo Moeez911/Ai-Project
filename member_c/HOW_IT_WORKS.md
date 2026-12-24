@@ -74,17 +74,58 @@ It writes down every search, shows you your last 50, and tells the admin which s
 | `errors.py` | Shows a friendly page when something is missing or broken |
 | `logging_config.py` | Writes what happened into `logs/app.log`, like a ship's diary |
 
-### 8. `app/templates/` and `app/static/`: how it looks
+### 8. `app/templates/`: the pages
 
-Templates are pages with holes in them, and Flask fills the holes. `base.html` has the menu, and all the other pages sit inside it. `style.css` has the colours. `app.js` asks for the crawl jobs every 3 seconds, so the admin sees the number grow.
+Templates are pages with holes in them, and Flask fills the holes. `base.html` is the picture frame: it has the menu, and every other page sits inside it.
 
-### 9. `Dockerfile` and `docker-compose.yml`: the lunch box
+A name that starts with `_` is not a whole page. It is a **Lego brick** that many pages use, so we write it only once.
+
+| File | Its job |
+| --- | --- |
+| `home.html` | The front door, with the big logo and the search box |
+| `results.html`, `images.html`, `videos.html` | The three kinds of results |
+| `history.html`, `error.html`, `auth/`, `admin/` | The other pages |
+| `_sidebar.html` | The floating menu on the left |
+| `_search_form.html` | The search box |
+| `_tabs.html` | All, Images, Videos. A tab only shows if its route exists |
+| `_summary.html` | "About 12 results" and "Did you mean" |
+| `_panel.html` | The panel on the right |
+| `_pagination.html` | The page buttons |
+| `_palette.html`, `_viewer.html` | Two empty boxes that open later. JavaScript fills them |
+| `_macros.html` | Small drawings: the icons, the logo, a website's icon |
+
+### 9. `app/static/`: colours and movement
+
+| File | Its job |
+| --- | --- |
+| `style.css` | All colours, sizes and movement. The colours have names, like `--accent`. Dark mode only gives the same names other colours |
+| `theme.js` | Runs first. Remembers if you like light or dark, and if the menu is open. Also takes away broken pictures |
+| `app.js` | The menu buttons, the `/` key, the logo's eyes, and the crawl jobs every 3 seconds |
+| `palette.js` | The box that opens with **Ctrl+K**. It reads the menu, so a new menu link is in the box by itself |
+| `media.js` | Opens a picture or video in a panel on the right |
+| `fonts/` | The Geist letters, saved here so they work without the internet |
+
+### 10. `app/services/related_service.py`: the helpful friend
+
+You ask for `python`. The friend looks at the pages we found and says "maybe you want `python functions`?"
+
+1. It reads the start of the 10 pages you see.
+2. It counts on how many of them each word is. A word in a title counts 3 times.
+3. It skips words that are on nearly all of them, because those are menu words like "next".
+4. Words that are rare on the whole site get more points.
+5. The 6 best words are put behind your search.
+
+It also offers the exact phrase and the OR version, and lists the websites you see.
+
+`app/utils/site.py` helps: it takes a link apart to get the website's name, its icon and a colour.
+
+### 11. `Dockerfile` and `docker-compose.yml`: the lunch box
 
 They pack the app with everything it needs, so it runs the same on any computer. You don't need them for normal use.
 
-### 10. `tests/`: the checkers
+### 12. `tests/`: the checkers
 
-`test_auth.py`, `test_api.py`, `test_highlight.py`, `test_spelling.py` and `test_web_pages.py` try the good and the bad cases. Run them with `pytest`.
+`test_auth.py`, `test_api.py`, `test_design.py`, `test_highlight.py`, `test_spelling.py` and `test_web_pages.py` try the good and the bad cases. Run them with `pytest`.
 
 ## One change in Member B's file
 
@@ -109,5 +150,15 @@ They pack the app with everything it needs, so it runs the same on any computer.
 **Why not load all the words into memory once?** Then we would have to load them again after every re-index. Reading only words of nearly the same length is fast enough: two wrong words took 0.3 seconds with 50,000 made-up words.
 
 **How do I change the results per page?** `PER_PAGE` in `app/routes/search.py`. The API uses the default in `search()`.
+
+**How does dark mode work?** `theme.js` writes `data-bs-theme="dark"` on the `<html>` tag. `style.css` has a second list of colours for that. The choice is kept in **localStorage**, a small notebook inside the browser.
+
+**Why does `theme.js` load at the top, and the others at the bottom?** The colours must be known before the page is drawn, or a dark page would flash white first.
+
+**What is a spring movement?** It goes a little too far and then comes back, like a real spring. In `style.css`, `--spring` is a list of numbers: 1.08 is "too far" and 1 is "arrived". If your computer asks for less movement, we don't move anything.
+
+**Can people use it without a mouse?** Yes. Tab goes from link to link, `/` jumps to the search box, Ctrl+K opens the palette, the arrows pick a line, Enter opens it and Esc closes it.
+
+**Where do the website icons come from?** Nearly every website keeps one at `/favicon.ico`. If it is missing, you see the first letter of the website's name.
 
 **What can't it do?** The spelling checker only knows words from saved pages. If a wrong spelling is on some page, it counts as a real word. Admins can only be made by `scripts/seed.py`.

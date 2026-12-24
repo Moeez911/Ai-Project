@@ -1,0 +1,13 @@
+{# The Ctrl+K box. palette.js fills the list. <dialog> gives us Esc and keeps the focus inside. #}
+{% from "_macros.html" import icon %}
+<dialog id="palette" aria-label="Command palette"
+        data-search-url="{{ url_for('search.results') }}"
+        {% if current_user %}data-history-url="{{ url_for('api.history') }}"{% endif %}>
+  <div class="palette-input">
+    {{ icon("search") }}
+    <input type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list"
+           aria-label="Search or jump to a page" placeholder="Search or jump to a page" maxlength="200" autocomplete="off">
+    <kbd>Esc</kbd>
+  </div>
+  <ul id="palette-list" role="listbox" aria-label="Commands"></ul>
+</dialog>
