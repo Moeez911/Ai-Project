@@ -15,7 +15,7 @@ python scripts/crawl.py --pages 20
 
 The first makes 2 users and 30 sample pages. The second visits 20 real pages and builds the search index.
 
-For the demo, start clean: stop the app, delete `instance/search.db`, then run these. The big crawl takes about an hour and saves 4,500 pages.
+For the demo, start clean: stop the app, delete `instance/search.db`, then run these. The big crawl takes a bit more than an hour and saves 3,500 pages.
 
 ```
 python scripts/seed.py --users-only

@@ -176,6 +176,14 @@ def test_only_english_pages_are_saved(app, web, html, saved):
     assert (crawl().pages_crawled == 1) == saved
 
 
+def test_search_pages_of_other_sites_are_skipped(app, web):
+    web[SITE + "/"] = links_to("/?s=moon", "/search/moon", "/list?page=2&q=moon", "/research", "/list?class=1")
+    for path in ("/?s=moon", "/search/moon", "/list?page=2&q=moon", "/research", "/list?class=1"):
+        web[SITE + path] = links_to()
+    crawl()
+    assert saved_urls() == {SITE, SITE + "/research", SITE + "/list?class=1"}
+
+
 def test_every_site_gets_a_turn(app, web):
     sites = [f"http://site{number}.test" for number in range(5)]
     for site in sites:

@@ -36,7 +36,7 @@ Open http://localhost:5000. You should see the search page. `seed.py` adds 30 sa
 
 Log in as `admin`, open **Admin**, paste a seed URL such as `https://quotes.toscrape.com/`, and click **Start crawl**. When the job says `done`, click **Re-index**. Only then can the new pages be found.
 
-For the full crawl of 4,500 pages, which takes about an hour:
+For the full crawl of 3,500 pages, which takes a bit more than an hour:
 
 ```
 python scripts/seed.py --users-only

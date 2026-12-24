@@ -1,6 +1,6 @@
 """Crawl real websites, then build the search index:  python scripts/crawl.py
 
-With no options it does the full crawl for the demo, which takes about an
+With no options it does the full crawl for the demo, which takes a bit more than an
 hour. For a quick try:  python scripts/crawl.py --pages 20
 """
 import argparse
@@ -63,24 +63,24 @@ DEFAULT_SEEDS = [
 
 # The most pages to take from each site. Wikipedia has no limit, so it gets the rest.
 SITE_LIMITS = {
-    "en.wikivoyage.org": 300,
-    "medlineplus.gov": 300,
-    "developer.mozilla.org": 250,
-    "docs.python.org": 250,
-    "www.nasa.gov": 200,
-    "science.nasa.gov": 200,
-    "theconversation.com": 200,
-    "www.nps.gov": 150,
-    "www.usgs.gov": 150,
-    "nodejs.org": 100,
-    "globalvoices.org": 60,  # its robots.txt asks for 10 seconds between pages
+    "en.wikivoyage.org": 200,
+    "medlineplus.gov": 200,
+    "developer.mozilla.org": 150,
+    "docs.python.org": 200,
+    "www.nasa.gov": 150,
+    "science.nasa.gov": 100,
+    "theconversation.com": 150,
+    "www.nps.gov": 80,
+    "www.usgs.gov": 80,
+    "nodejs.org": 80,
+    "globalvoices.org": 40,  # its robots.txt asks for 10 seconds between pages
 }
 
 
 def main():
     parser = argparse.ArgumentParser(description="Crawl websites and build the search index.")
     parser.add_argument("seeds", nargs="*", default=DEFAULT_SEEDS, help="where to start")
-    parser.add_argument("--pages", type=int, default=4500, help="stop after this many pages")
+    parser.add_argument("--pages", type=int, default=3500, help="stop after this many pages")
     parser.add_argument("--depth", type=int, default=12, help="how many clicks away from the start")
     parser.add_argument("--delay", type=float, help="seconds between requests to one site")
     options = parser.parse_args()

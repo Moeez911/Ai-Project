@@ -75,6 +75,14 @@ def is_wiki_work_page(url):
     )
 
 
+def is_search_page(url):
+    """Return True for the results page of a website's own search. It has nothing new in it."""
+    parts = urlsplit(url)
+    return "search" in parts.path.lower().split("/") or bool(
+        re.search(r"(^|&)(s|q|search|query|keywords)=", parts.query)
+    )
+
+
 class Scope:
     """The part of the web that one crawl may visit: the folder of each seed URL."""
 
@@ -440,7 +448,7 @@ def _crawl(job, site_limits):
         # Its links go to galleries in many languages, which would fill the crawl.
         if depth < max_depth and not is_wiki_work_page(url):
             for link in links:
-                if not is_wiki_work_page(link):
+                if not is_wiki_work_page(link) and not is_search_page(link):
                     add(number, link, depth + 1)
 
     resolve_links(redirects)
