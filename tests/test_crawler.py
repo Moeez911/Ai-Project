@@ -193,7 +193,7 @@ def test_bad_settings_are_refused(app, settings):
 
 def test_background_crawl_uses_its_own_thread(tmp_path, web):
     web[SITE + "/"] = links_to()
-    app = create_app({"SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'test.db'}"})
+    app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'test.db'}"})
     with app.app_context():
         job_id = create_job(SITE, delay_seconds=0)
         crawler.start_in_background(app, job_id).join(timeout=10)
