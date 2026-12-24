@@ -14,5 +14,6 @@ class Page(db.Model):
     status_code = db.Column(db.Integer)
     crawled_at = db.Column(db.DateTime)
     pagerank = db.Column(db.Float, default=0.0)
-    # Member A: make this db.ForeignKey("crawl_jobs.id") once that table exists.
-    crawl_job_id = db.Column(db.Integer)
+    crawl_job_id = db.Column(db.Integer, db.ForeignKey("crawl_jobs.id"))
+
+    crawl_job = db.relationship("CrawlJob", back_populates="pages")

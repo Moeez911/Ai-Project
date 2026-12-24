@@ -1,0 +1,115 @@
+# How Member A's part works (the very simple version)
+
+Imagine you want a library, but you have no books yet. Member A builds the **robot that collects the books**, the **shelves** they go on, and the **popularity contest** that decides which books are famous.
+
+```
+Seed URLs -> robot visits a page -> saves it -> follows its links -> ... -> joins the links -> popularity scores
+```
+
+## See it work
+
+```
+python scripts/seed.py
+python scripts/crawl.py --pages 20
+```
+
+The first makes 2 users and 30 sample pages. The second visits 20 real pages and builds the search index.
+
+For the demo, start clean: stop the app, delete `instance/search.db`, then run these. The big crawl takes about 20 minutes and saves about 2,070 pages.
+
+```
+python scripts/seed.py --users-only
+python scripts/crawl.py
+```
+
+## The files, one by one
+
+### 1. `app/models/`: the shelves
+
+A table is a shelf, and each file describes one shelf. There are 7:
+
+| File | What is on the shelf |
+| --- | --- |
+| `user.py` | People who can log in. The password is scrambled (**hashed**), never saved as it is |
+| `crawl_job.py` | Each robot trip: where it started, its limits, how far it got |
+| `page.py` | Each web page: address, title, text, popularity |
+| `link.py` | Each arrow from one page to another |
+| `query.py` | Each search somebody typed |
+| `term.py`, `posting.py` | The word list for Member B's index |
+
+A **foreign key** is a string tied between two shelves. `link.from_page_id` is tied to a page, so we always know where the arrow starts.
+
+### 2. `app/services/crawler.py`: the robot
+
+The robot has a to-do list. It does this again and again:
+
+1. Take the next address from the list.
+2. **Ask permission.** Each website has a rules file called `robots.txt`. If it says no, the robot doesn't go in.
+3. **Wait its turn.** It waits 1 second between visits to the same website, so it doesn't bother it. While one website rests, it visits another.
+4. Download the page. If the page is missing, slow or not a web page, write that down and carry on.
+5. Save the title and the text, without the menus and the code.
+6. Put the new links at the **end** of the list, unless it has seen them before.
+
+It stops when the list is empty or it has enough pages. Then it joins the arrows: if a link points to a page we saved, it writes down that page's id.
+
+The main functions:
+
+| Function | Its job |
+| --- | --- |
+| `normalize_url` | Tidies an address, so `/a#top` and `/a/` both count as `/a` |
+| `Scope` | Knows which part of the web the robot may visit |
+| `PoliteFetcher` | Checks `robots.txt`, waits, downloads |
+| `parse_page` | Takes the title, text and links out of the HTML |
+| `save_page` | Puts the page and its links in the database |
+| `resolve_links` | Joins the arrows at the end |
+| `create_job` | Checks the settings and saves a new job |
+| `run_crawl` | Runs a job, and marks it `done` or `failed` |
+| `start_in_background` | Runs a job on the side, so the website doesn't freeze |
+
+### 3. `app/services/pagerank.py`: the popularity contest
+
+Every page starts with the same number of points. In each round, a page **shares its points between the pages it links to**. After some rounds the numbers stop changing. Pages with many links from popular pages end up with the most points.
+
+All the points together always make 1.
+
+### 4. `app/services/stats_service.py`: the scoreboard
+
+It counts the pages, links and words, and lists the 10 most popular pages and the newest crawl jobs. The admin page shows this.
+
+### 5. `scripts/seed.py` and `scripts/crawl.py`: the start buttons
+
+`seed.py` adds the users `admin / admin123` and `demo / demo123`, plus the sample pages. Running it twice is safe. `crawl.py` starts a real crawl from the terminal, so you don't have to wait for the admin page.
+
+### 6. `tests/`: the checkers
+
+`test_crawler.py` uses a pretend website, so it needs no internet. `test_pagerank.py` checks the scores against sums done by hand. `test_seed_and_stats.py` checks the sample data and the scoreboard.
+
+## How Member C uses it on the admin page
+
+```python
+job_id = create_job(seed_urls, max_pages, max_depth, delay_seconds, started_by=user_id)
+start_in_background(current_app._get_current_object(), job_id)
+```
+
+- `create_job` raises `ValueError` with a message to show on the form when a setting is wrong.
+- `get_jobs()` gives the job table, with live progress. `get_stats()` gives the numbers. Both can go straight into `jsonify`.
+
+## Questions the teacher may ask
+
+**Why BFS and not DFS?** BFS finishes everything 1 click away before going 2 clicks away, so it finds each page by a short path and the depth limit makes sense. DFS would run down one long path first.
+
+**How is `robots.txt` checked?** Python's `RobotFileParser` reads it once for each website, and `can_fetch` is asked before every page. If there is no `robots.txt`, everything is allowed. If the website is broken or refuses to show it, we stay out.
+
+**What happens on a timeout or a 404?** The page is skipped and written in the log. The crawl goes on. A job only fails if no page at all was saved, or if something unexpected breaks.
+
+**What is the damping factor?** Imagine someone clicking links. 85% of the time (`d = 0.85`) they click a link on the page. 15% of the time they get bored and jump to any page. This stops a small ring of pages from keeping all the points.
+
+**What is a dangling page?** A page with no links to other saved pages. It would swallow its points, so we share them between all pages.
+
+**Why save after every page and not every 10?** SQLite lets only one person write at a time. If we held 10 pages unsaved while waiting 1 second between them, nobody else could save anything for 10 seconds.
+
+**Why does it stay inside the seed's folder?** Otherwise one link to Wikipedia would send it across the whole internet. From `https://docs.python.org/3/` it reads only pages under `/3/`.
+
+**Which sites do we crawl?** Books to Scrape and Quotes to Scrape (made for practice), the Python docs and the Node.js docs. The first three gave only 1,912 pages, so Node.js was added to pass 2,000. The list is `DEFAULT_SEEDS` in `scripts/crawl.py`.
+
+**What can't it do?** It doesn't run JavaScript, so pages that are drawn by JavaScript look empty. If the app is closed during a crawl, that job stays on `running`. The saved pages are kept, but you have to start a new job.

@@ -10,7 +10,8 @@ This folder is yours. It holds your guide, and you can keep notes and viva pract
 - [`app/services/crawler.py`](../app/services/crawler.py)
 - [`app/services/pagerank.py`](../app/services/pagerank.py)
 - [`app/services/stats_service.py`](../app/services/stats_service.py)
-- `scripts/seed.py`: you create this
+- [`scripts/seed.py`](../scripts/seed.py) and [`scripts/crawl.py`](../scripts/crawl.py)
+- [`HOW_IT_WORKS.md`](HOW_IT_WORKS.md): every file explained simply, plus viva questions
 - [`tests/`](../tests/): `test_crawler.py`, `test_pagerank.py`
 
 ## Start here
@@ -43,7 +44,7 @@ A’s job is to get 2,000+ real pages and their links into the database politely
 8. **Save** the page and its links, then update `crawl_jobs.pages_crawled` every 10 pages and commit, so the admin page can show live progress. Set `status` to `done` or `failed` at the end.
 9. After the crawl, fill `links.to_page_id` for every link whose `to_url` matches a crawled page.
 
-Good seed sites: `books.toscrape.com` and `quotes.toscrape.com` (built for practice scraping, about 1,000+ pages together) plus `docs.python.org/3/`. Check each site’s robots.txt first. At a 1 second delay across three domains, 2,000 pages takes roughly 15 to 20 minutes, so run the full crawl once, early (Day 6 or 7), and keep the `.db` file locally (never commit it).
+Good seed sites: `books.toscrape.com` and `quotes.toscrape.com` (built for practice scraping, about 1,000+ pages together) plus `docs.python.org/3/`. In our real crawl these gave 1,912 pages, so `nodejs.org/api/` and `nodejs.org/learn/` were added. Check each site’s robots.txt first. At a 1 second delay across three domains, 2,000 pages takes roughly 15 to 20 minutes, so run the full crawl once, early (Day 6 or 7), and keep the `.db` file locally (never commit it).
 
 ### How to compute PageRank
 
@@ -57,9 +58,9 @@ PR(p) = \frac{1-d}{N} + d \sum_{q \to p} \frac{PR(q)}{L(q)}
 
 ### A’s tests (3)
 
-- [ ] URL normalizer removes fragments and resolves relative links
-- [ ] Crawler skips a URL that robots.txt disallows (use a `RobotFileParser` fed with fake robots.txt lines, no network)
-- [ ] PageRank on a 4-page hand-made graph sums to 1 and ranks the most-linked page highest
+- [x] URL normalizer removes fragments and resolves relative links
+- [x] Crawler skips a URL that robots.txt disallows (use a `RobotFileParser` fed with fake robots.txt lines, no network)
+- [x] PageRank on a 4-page hand-made graph sums to 1 and ranks the most-linked page highest
 
 ### What A must be able to explain in the viva
 
