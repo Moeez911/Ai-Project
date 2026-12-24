@@ -1,18 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Admin - Mini Search Engine{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-  <h1 class="h3 mb-0 me-auto">Admin</h1>
-  <div><strong>{{ "{:,}".format(stats.pages) }}</strong> pages</div>
-  <div><strong>{{ "{:,}".format(stats.links) }}</strong> links</div>
-  <div><strong>{{ "{:,}".format(stats.terms) }}</strong> words in the index</div>
+<div class="page-head">
+  <h1>Admin</h1>
   <form method="post" action="{{ url_for('admin.reindex') }}" data-busy="Re-indexing...">
     <button class="btn btn-outline-primary">Re-index</button>
   </form>
 </div>
 
-<section class="mb-5">
-  <h2 class="h5">Start a crawl</h2>
+<dl class="numbers">
+  <div class="surface"><dt>Pages</dt><dd>{{ "{:,}".format(stats.pages) }}</dd></div>
+  <div class="surface"><dt>Links</dt><dd>{{ "{:,}".format(stats.links) }}</dd></div>
+  <div class="surface"><dt>Words in the index</dt><dd>{{ "{:,}".format(stats.terms) }}</dd></div>
+  {% if stats.images is defined %}
+    <div class="surface"><dt>Images</dt><dd>{{ "{:,}".format(stats.images) }}</dd></div>
+    <div class="surface"><dt>Videos</dt><dd>{{ "{:,}".format(stats.videos) }}</dd></div>
+  {% endif %}
+</dl>
+
+<section class="surface mb-4">
+  <h2>Start a crawl</h2>
   <form method="post" action="{{ url_for('admin.crawl') }}" class="row g-3" data-busy="Starting...">
     <div class="col-12">
       <label class="form-label" for="seed_urls">Seed URLs, one on each line</label>
@@ -35,8 +42,8 @@
   </form>
 </section>
 
-<section class="mb-5">
-  <h2 class="h5">Crawl jobs</h2>
+<section class="surface mb-4">
+  <h2>Crawl jobs</h2>
   <p id="jobs-message" class="text-secondary" role="status">Loading...</p>
   <div class="table-responsive">
     <table class="table" id="jobs" data-url="{{ url_for('api.jobs') }}" hidden>
@@ -47,8 +54,8 @@
 </section>
 
 <div class="row gy-4">
-  <section class="col-lg-7">
-    <h2 class="h5">Top pages by PageRank</h2>
+  <div class="col-lg-7"><section class="surface h-100">
+    <h2>Top pages by PageRank</h2>
     {% if stats.top_pages %}
       <table class="table">
         <thead><tr><th>Page</th><th class="text-end">Score</th></tr></thead>
@@ -59,9 +66,9 @@
         </tbody>
       </table>
     {% else %}<p>No pages yet. Start a crawl.</p>{% endif %}
-  </section>
-  <section class="col-lg-5">
-    <h2 class="h5">Popular searches</h2>
+  </section></div>
+  <div class="col-lg-5"><section class="surface h-100">
+    <h2>Popular searches</h2>
     {% if popular %}
       <table class="table">
         <thead><tr><th>Search</th><th class="text-end">Times</th></tr></thead>
@@ -72,6 +79,6 @@
         </tbody>
       </table>
     {% else %}<p>Nobody has searched yet.</p>{% endif %}
-  </section>
+  </section></div>
 </div>
 {% endblock %}

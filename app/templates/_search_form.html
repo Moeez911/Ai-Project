@@ -1,5 +1,8 @@
-<form class="d-flex gap-2" action="{{ url_for('search.results') }}" role="search">
-  <input class="form-control" type="search" name="q" value="{{ query }}" maxlength="200" required
+{% from "_macros.html" import icon %}
+<form class="search-box" action="{{ url_for(section) }}" role="search">
+  {{ icon("search") }}
+  <input type="search" name="q" value="{{ query }}" maxlength="200" required autocomplete="off"
          aria-label="Search" placeholder="Search the saved pages" {% if autofocus %}autofocus{% endif %}>
+  <button type="button" class="shortcut" data-open-palette aria-label="Open the command palette"><kbd>Ctrl K</kbd></button>
   <button class="btn btn-primary">Search</button>
 </form>

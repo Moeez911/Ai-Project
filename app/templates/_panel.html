@@ -1,0 +1,34 @@
+{# The panel on the right of the results. The data comes from related_service.py. #}
+{% from "_macros.html" import icon, favicon %}
+<aside class="panel" aria-label="More about this search">
+  {% if panel.searches %}
+    <section class="surface">
+      <h2>Related searches</h2>
+      <ul class="panel-list">
+        {% for search in panel.searches %}
+          <li><a href="{{ url_for('search.results', q=search) }}">{{ icon("search") }}<span>{{ search }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  {% if panel.other_ways %}
+    <section class="surface">
+      <h2>Search another way</h2>
+      <ul class="panel-list">
+        {% for way in panel.other_ways %}
+          <li><a href="{{ url_for('search.results', q=way.query) }}"><span>{{ way.query }}<small>{{ way.label }}</small></span></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  {% if panel.sites %}
+    <section class="surface">
+      <h2>Websites on this page</h2>
+      <ul class="panel-list">
+        {% for site in panel.sites %}
+          <li><a href="{{ site.home }}">{{ favicon(site) }}<span>{{ site.name }}</span><small>{{ site.count }}</small></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</aside>
