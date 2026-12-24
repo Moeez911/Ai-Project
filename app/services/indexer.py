@@ -1,6 +1,7 @@
 """Inverted index (Member B)."""
 import logging
 import time
+from array import array
 from collections import Counter, defaultdict
 
 from app.models import Media, MediaPosting, Page, Posting, Term, db
@@ -15,6 +16,8 @@ TITLE_WEIGHT = 2
 # Empty space between content and title positions, so that a phrase can never
 # match half in the content and half in the title.
 TITLE_GAP = 1000
+# Save this many rows at a time. More rows need more memory.
+BATCH_SIZE = 20_000
 
 
 def index_page(title, content):
@@ -50,12 +53,8 @@ def rebuild_index():
         for term, term_freq in frequencies.items():
             term_id = term_ids.setdefault(term, len(term_ids) + 1)
             doc_freq[term] += 1
-            posting_rows.append({
-                "term_id": term_id,
-                "page_id": page_id,
-                "term_freq": term_freq,
-                "positions": positions[term],
-            })
+            # An array needs far less memory than a list, and there are over a million rows.
+            posting_rows.append((term_id, page_id, term_freq, array("I", positions[term])))
     term_rows = [
         {"id": term_id, "term": term, "doc_freq": doc_freq[term]}
         for term, term_id in term_ids.items()
@@ -70,7 +69,11 @@ def rebuild_index():
         db.session.query(Term).delete()
         db.session.query(MediaPosting).delete()
         db.session.bulk_insert_mappings(Term, term_rows)
-        db.session.bulk_insert_mappings(Posting, posting_rows)
+        for start in range(0, len(posting_rows), BATCH_SIZE):
+            db.session.bulk_insert_mappings(Posting, [
+                {"term_id": term_id, "page_id": page_id, "term_freq": term_freq, "positions": spots.tolist()}
+                for term_id, page_id, term_freq, spots in posting_rows[start:start + BATCH_SIZE]
+            ])
         db.session.bulk_insert_mappings(MediaPosting, media_posting_rows)
         db.session.bulk_update_mappings(Page, page_rows)
         db.session.bulk_update_mappings(Media, media_count_rows)

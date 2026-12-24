@@ -58,7 +58,7 @@ def _search(kind, query, page, per_page, make_result):
     matches = _find_matches(groups, postings, rows)
     partial = False
     if not matches and can_relax(query, groups):
-        matches = ranking.closest_matches(postings) & rows.keys()
+        matches = ranking.closest_matches(postings, len(terms)) & rows.keys()
         partial = bool(matches)
 
     ranked = _rank(kind, matches, postings, rows)

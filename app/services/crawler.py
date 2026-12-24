@@ -400,7 +400,9 @@ def _crawl(job):
         db.session.commit()
         logger.info("Saved %s/%s (depth %s): %s", len(saved), max_pages, depth, page_url)
 
-        if depth < max_depth:
+        # A list such as Category:Videos_of_cats is read for its videos only.
+        # Its links go to galleries in many languages, which would fill the crawl.
+        if depth < max_depth and not is_wiki_work_page(url):
             for link in links:
                 if not is_wiki_work_page(link):
                     add(number, link, depth + 1)

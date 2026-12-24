@@ -126,10 +126,12 @@ def test_only_the_main_part_of_a_page_is_read():
 
 def test_wikipedia_work_pages_are_skipped_but_a_seed_is_not(app, web):
     seed = "https://site.test/wiki/Category:Videos"
-    web[seed] = links_to("/wiki/Avatar:_Fire", "/wiki/File:Cat.jpeg_2", "/wiki/User_talk:Me", "/wiki/New?action=edit", "/wiki/Special%3ARandom")
+    web[seed] = links_to("/wiki/Gallery")
+    web["https://site.test/wiki/Fire"] = links_to("/wiki/Avatar:_Fire", "/wiki/File:Cat.jpeg_2", "/wiki/User_talk:Me", "/wiki/New?action=edit", "/wiki/Special%3ARandom")
     web["https://site.test/wiki/Avatar:_Fire"] = links_to()
-    crawl(seed)
-    assert saved_urls() == {seed, "https://site.test/wiki/Avatar:_Fire"}
+    crawl(seed + "\nhttps://site.test/wiki/Fire")
+    # The list itself is saved, but its links are not followed.
+    assert saved_urls() == {seed, "https://site.test/wiki/Fire", "https://site.test/wiki/Avatar:_Fire"}
 
 
 def test_every_seed_of_a_site_gets_its_turn(app, web):
@@ -215,6 +217,7 @@ def test_some_of_the_words_are_enough_when_no_page_has_all(add_pages):
     assert answer["partial"] and answer["total"] == 2
     assert not search("python code")["partial"]
     assert search("python code cooking")["total"] == 1  # only the page with 2 of the 3 words
+    assert search("python zebra unicorn")["total"] == 0  # 1 word of 3 is not close
     for strict in ('"python" cooking', "python AND cooking", "zebra"):
         assert search(strict)["total"] == 0
 

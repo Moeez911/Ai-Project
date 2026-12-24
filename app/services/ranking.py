@@ -34,14 +34,17 @@ def bm25_scores(postings, page_lengths, total_pages, average_length):
     return scores
 
 
-def closest_matches(postings):
+def closest_matches(postings, word_count):
     """Return the pages that have the most query words, for when no page has them all.
 
     For "taylor swift songs", pages with 2 of the words win over pages with only
-    "swift", which could be about the bird.
+    "swift", which could be about the bird. Pages with less than half of the
+    words are not close at all, so then nothing is returned.
     """
     words_on_page = Counter(page_id for pages in postings.values() for page_id in pages)
     most = max(words_on_page.values(), default=0)
+    if most < word_count / 2:
+        return set()
     return {page_id for page_id, words in words_on_page.items() if words == most}
 
 
