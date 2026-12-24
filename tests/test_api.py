@@ -35,7 +35,7 @@ def test_search_returns_results(client, add_pages):
     answer = client.get("/api/search?q=python").json
     assert answer["total"] == 1
     assert answer["results"][0]["url"] == "http://test/1"
-    assert set(answer) == {"results", "total", "suggestion", "took_ms"}
+    assert set(answer) == {"results", "total", "suggestion", "partial", "took_ms"}
 
 
 def test_unknown_address_is_a_json_404(client):
@@ -75,7 +75,7 @@ def test_bad_crawl_settings_start_nothing(admin, settings):
 
 def test_reindex_returns_counts(admin, add_pages):
     add_pages("python code")
-    assert admin.post("/api/admin/reindex").json == {"pages": 1, "terms": 2, "postings": 2}
+    assert admin.post("/api/admin/reindex").json == {"pages": 1, "terms": 2, "postings": 2, "media": 0}
 
 
 def test_api_docs_load(client):

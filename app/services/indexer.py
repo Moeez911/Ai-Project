@@ -3,7 +3,8 @@ import logging
 import time
 from collections import Counter, defaultdict
 
-from app.models import Page, Posting, Term, db
+from app.models import Media, MediaPosting, Page, Posting, Term, db
+from app.services.media_search import build_media_rows
 from app.services.pagerank import compute_pagerank
 from app.services.text_processing import tokenize_with_positions
 
@@ -60,14 +61,19 @@ def rebuild_index():
         for term, term_id in term_ids.items()
     ]
 
+    media_posting_rows, media_count_rows = build_media_rows()
+
     # 2. Swap the old index for the new one in a single commit. If anything
     #    fails, rollback keeps the old index working.
     try:
         db.session.query(Posting).delete()
         db.session.query(Term).delete()
+        db.session.query(MediaPosting).delete()
         db.session.bulk_insert_mappings(Term, term_rows)
         db.session.bulk_insert_mappings(Posting, posting_rows)
+        db.session.bulk_insert_mappings(MediaPosting, media_posting_rows)
         db.session.bulk_update_mappings(Page, page_rows)
+        db.session.bulk_update_mappings(Media, media_count_rows)
         db.session.commit()
     except Exception:
         db.session.rollback()
@@ -76,6 +82,11 @@ def rebuild_index():
     # 3. Refresh PageRank (Member A's part).
     compute_pagerank()
 
-    counts = {"pages": len(page_rows), "terms": len(term_rows), "postings": len(posting_rows)}
+    counts = {
+        "pages": len(page_rows),
+        "terms": len(term_rows),
+        "postings": len(posting_rows),
+        "media": len(media_count_rows),
+    }
     logger.info("Index rebuilt in %.2f s: %s", time.perf_counter() - started, counts)
     return counts

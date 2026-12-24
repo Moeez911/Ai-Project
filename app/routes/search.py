@@ -1,7 +1,8 @@
-"""Search page and history page (Member C)."""
+"""Search pages (web, images, videos) and history page (Member C)."""
 from flask import Blueprint, g, render_template, request
 
 from app.services import history_service
+from app.services.media_search import search_images, search_videos
 from app.services.search_service import search
 from app.utils.decorators import login_required
 from app.utils.highlight import highlight
@@ -9,6 +10,8 @@ from app.utils.pagination import count_pages, page_buttons
 from app.utils.validators import validate_page, validate_query
 
 PER_PAGE = 10
+IMAGES_PER_PAGE = 24
+VIDEOS_PER_PAGE = 12
 
 search_bp = Blueprint("search", __name__)
 
@@ -37,6 +40,37 @@ def results():
         query=query,
         answer=answer,
         highlight=highlight,
+        page=page,
+        last_page=last_page,
+        buttons=page_buttons(page, last_page),
+    )
+
+
+@search_bp.get("/images")
+def images():
+    return _show_media("images.html", search_images, IMAGES_PER_PAGE)
+
+
+@search_bp.get("/videos")
+def videos():
+    return _show_media("videos.html", search_videos, VIDEOS_PER_PAGE)
+
+
+def _show_media(template, search_media, per_page):
+    """The Images and Videos pages do the same steps with a different search."""
+    typed = request.args.get("q", "")
+    try:
+        query = validate_query(typed)
+        page = validate_page(request.args.get("page"))
+    except ValueError as error:
+        return render_template("home.html", query=typed, error=error), 400
+    # Not saved in the history: people type once, then click from All to Images.
+    answer = search_media(query, page, per_page)
+    last_page = count_pages(answer["total"], per_page)
+    return render_template(
+        template,
+        query=query,
+        answer=answer,
         page=page,
         last_page=last_page,
         buttons=page_buttons(page, last_page),

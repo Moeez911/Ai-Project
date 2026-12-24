@@ -2,6 +2,7 @@
 import math
 
 K1 = 1.5  # how much repeating a word helps (higher = repeats keep helping)
+TITLE_BONUS = 0.5  # how much a title that is exactly the query is worth
 B = 0.75  # how much long pages are held back (0 = not at all, 1 = fully)
 
 
@@ -40,6 +41,24 @@ def min_max(scores):
     if low == high:  # all equal: avoid dividing by zero
         return dict.fromkeys(scores, 1.0 if high > 0 else 0.0)
     return {page_id: (score - low) / (high - low) for page_id, score in scores.items()}
+
+
+def title_share(terms, title_terms):
+    """Return how much of a title the query covers, from 0 to 1.
+
+    For the query "new york", the title "New York" gets 1 and "New York City"
+    gets 2/3. A title that misses a query word gets 0.
+    """
+    words = set(title_terms)
+    return len(terms) / len(words) if terms and terms <= words else 0.0
+
+
+def add_title_bonus(scores, shares):
+    """Lift the pages whose title is what was typed. Scores stay between 0 and 1."""
+    return {
+        page_id: (score + TITLE_BONUS * shares[page_id]) / (1 + TITLE_BONUS)
+        for page_id, score in scores.items()
+    }
 
 
 def blend(bm25, pagerank, bm25_weight):

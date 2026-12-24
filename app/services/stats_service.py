@@ -1,9 +1,9 @@
 """Numbers for the admin page (Member A). Everything returned can be sent as JSON."""
-from app.models import CrawlJob, Link, Page, Term, db
+from app.models import CrawlJob, Link, Media, Page, Term, db
 
 
 def get_stats():
-    """Return pages, links, terms, last crawl and the top 10 PageRank pages."""
+    """Return pages, links, terms, images, videos, last crawl and the top 10 PageRank pages."""
     last_crawl = get_jobs(limit=1)
     top_pages = db.session.query(Page.id, Page.url, Page.title, Page.pagerank).order_by(
         Page.pagerank.desc(), Page.id
@@ -12,6 +12,8 @@ def get_stats():
         "pages": db.session.query(db.func.count(Page.id)).scalar(),
         "links": db.session.query(db.func.count(Link.id)).scalar(),
         "terms": db.session.query(db.func.count(Term.id)).scalar(),
+        "images": db.session.query(db.func.count(Media.id)).filter_by(kind="image").scalar(),
+        "videos": db.session.query(db.func.count(Media.id)).filter_by(kind="video").scalar(),
         "last_crawl": last_crawl[0] if last_crawl else None,
         "top_pages": [
             {"page_id": page_id, "url": url, "title": title or url, "pagerank": pagerank or 0.0}

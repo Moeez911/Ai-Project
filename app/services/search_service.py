@@ -5,7 +5,8 @@ from collections import defaultdict
 from app.config import Config
 from app.models import Page, Posting, Term, db
 from app.services import ranking, spelling
-from app.services.query_parser import parse_query
+from app.services.media_search import first_images
+from app.services.query_parser import can_relax, parse_query
 from app.services.text_processing import tokenize
 
 SNIPPET_WORDS = 30
@@ -13,7 +14,7 @@ SNIPPET_WORDS_BEFORE = 10
 
 
 def search(query, page=1, per_page=10):
-    """Return a dict with results, total, suggestion and took_ms."""
+    """Return a dict with results, total, suggestion, partial and took_ms."""
     started = time.perf_counter()
     page, per_page = max(page, 1), max(per_page, 1)
 
@@ -24,6 +25,11 @@ def search(query, page=1, per_page=10):
     term_ids = _load_term_ids(terms)
     postings = _load_postings(term_ids)
     matches = _find_matches(groups, postings, term_ids)
+    partial = False
+    if not matches and can_relax(query, groups):
+        # No page has every word, so show the pages that have some of them.
+        matches = {page_id for pages in postings.values() for page_id in pages}
+        partial = bool(matches)
     scores = _score(matches, postings, term_ids)
 
     # Best score first. Equal scores are ordered by page id, so pages never swap places.
@@ -32,13 +38,14 @@ def search(query, page=1, per_page=10):
     results = _build_results(ranked[start:start + per_page], scores, set(terms))
 
     suggestion = None
-    if terms and (not matches or len(term_ids) < len(terms)):
+    if terms and (not matches or partial or len(term_ids) < len(terms)):
         suggestion = spelling.suggest(query)
 
     return {
         "results": results,
         "total": len(ranked),
         "suggestion": suggestion,
+        "partial": partial,
         "took_ms": round((time.perf_counter() - started) * 1000, 2),
     }
 
@@ -108,30 +115,35 @@ def _score(matches, postings, term_ids):
     )
     # Only read pages that contain a query word, never the whole table.
     rows = (
-        db.session.query(Page.id, Page.word_count, Page.pagerank)
+        db.session.query(Page.id, Page.word_count, Page.pagerank, Page.title)
         .join(Posting, Posting.page_id == Page.id)
         .filter(Posting.term_id.in_(term_ids.values()))
         .distinct()
     )
-    lengths, pagerank = {}, {}
-    for page_id, word_count, page_score in rows:
+    wanted = set(term_ids)
+    lengths, pagerank, titles = {}, {}, {}
+    for page_id, word_count, page_score, title in rows:
         if page_id in matches:
             lengths[page_id] = word_count
             pagerank[page_id] = page_score or 0.0
+            titles[page_id] = ranking.title_share(wanted, tokenize(title))
 
     bm25 = ranking.bm25_scores(postings, lengths, total_pages, average_length)
-    return ranking.blend(bm25, pagerank, Config.BM25_WEIGHT)
+    scores = ranking.blend(bm25, pagerank, Config.BM25_WEIGHT)
+    return ranking.add_title_bonus(scores, titles)
 
 
 def _build_results(page_ids, scores, terms):
     """Return the result dicts for one page of results, in ranked order."""
     pages = {page.id: page for page in db.session.query(Page).filter(Page.id.in_(page_ids))}
+    thumbnails = first_images(page_ids)
     return [
         {
             "page_id": page_id,
             "url": pages[page_id].url,
             "title": pages[page_id].title or pages[page_id].url,
             "score": round(scores[page_id], 4),
+            "thumbnail": thumbnails.get(page_id),
             "snippet": make_snippet(pages[page_id].content, terms),
         }
         for page_id in page_ids
