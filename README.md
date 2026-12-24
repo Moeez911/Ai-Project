@@ -1,7 +1,7 @@
 # Mini Search Engine
 
 A web crawler and search engine built with Flask and SQLite.
-This is the starter version: the app runs, and each part is still to be built.
+It crawls websites, builds its own index, ranks pages with BM25 and PageRank, and has a search page, logins, an admin page and a JSON API.
 
 **Joining the team?** Follow [CONTRIBUTING.md](CONTRIBUTING.md). It covers joining, working and publishing.
 The full plan is in [TEAM_GUIDE.md](TEAM_GUIDE.md).
@@ -17,12 +17,54 @@ python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env
+python scripts/seed.py
 python run.py
 ```
 
 On Mac or Linux, use `source venv/bin/activate` and `cp .env.example .env`.
 
-Open http://localhost:5000. You should see the starter page.
+In `.env`, change `SECRET_KEY` to a long random text. It protects the logins.
+
+Open http://localhost:5000. You should see the search page. `seed.py` adds 30 sample pages and two users:
+
+| Username | Password | Can do |
+| --- | --- | --- |
+| `admin` | `admin123` | Everything, and the admin page |
+| `demo` | `demo123` | Search and see their own history |
+
+## Crawl real websites
+
+Log in as `admin`, open **Admin**, paste a seed URL such as `https://quotes.toscrape.com/`, and click **Start crawl**. When the job says `done`, click **Re-index**. Only then can the new pages be found.
+
+For the full crawl of about 2,070 pages, which takes about 20 minutes:
+
+```
+python scripts/seed.py --users-only
+python scripts/crawl.py
+```
+
+## JSON API
+
+The full list, with a button to try each call, is at http://localhost:5000/apidocs/.
+
+| Method and path | Who | Returns |
+| --- | --- | --- |
+| `GET /api/search?q=&page=` | anyone | search results |
+| `GET /api/history` | logged in | your last 50 searches |
+| `POST /api/admin/crawl` | admin | the new job id |
+| `GET /api/admin/jobs` | admin | crawl jobs and their progress |
+| `POST /api/admin/reindex` | admin | how much is in the index |
+
+Errors look like `{"error": "message"}`.
+
+## Run it with Docker
+
+Make the `.env` file first, as above. Then:
+
+```
+docker compose up --build -d
+docker compose exec web python scripts/seed.py
+```
 
 ## Who builds what
 

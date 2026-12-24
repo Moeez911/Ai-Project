@@ -8,13 +8,15 @@ This folder is yours. It holds your guide, and you can keep notes and viva pract
 
 - [`app/__init__.py`](../app/__init__.py): the app itself
 - [`app/config.py`](../app/config.py)
-- [`app/routes/`](../app/routes/): `search.py` exists; you add auth, admin and api
+- [`app/routes/`](../app/routes/): search, auth, admin and api
 - [`app/utils/`](../app/utils/): logging, validators, decorators, highlighting
 - [`app/templates/`](../app/templates/): the pages
 - [`app/services/spelling.py`](../app/services/spelling.py)
-- `app/services/auth_service.py`: you create this
-- `app/services/history_service.py`: you create this
-- [`tests/`](../tests/): `test_auth.py`, `test_api.py`, `test_highlight.py`, `test_spelling.py`
+- [`app/services/auth_service.py`](../app/services/auth_service.py)
+- [`app/services/history_service.py`](../app/services/history_service.py)
+- [`tests/`](../tests/): `test_auth.py`, `test_api.py`, `test_highlight.py`, `test_spelling.py`, `test_web_pages.py`
+
+The code is built. [HOW_IT_WORKS.md](HOW_IT_WORKS.md) explains every file in simple words.
 
 ## Start here
 
@@ -41,7 +43,7 @@ C builds the application around A’s and B’s services: the Flask app and conf
 ### How to build authentication
 
 1. Register and login forms. Hash with `werkzeug.security.generate_password_hash` and check with `check_password_hash`. Never store or log plain passwords.
-2. Store `user_id` and `role` in Flask’s signed `session` after login. Logout clears the session.
+2. Store `user_id` in Flask’s signed `session` after login, and read the role from the database on every page. Logout clears the session.
 3. Write two decorators in `utils/decorators.py`: `@login_required` (redirects to login) and `@admin_required` (returns 403 for non-admins). Put `@admin_required` on every admin route.
 4. Validate input in `utils/validators.py`: username 3 to 30 letters, digits or underscores; password at least 6 characters; show the error on the form instead of crashing.
 5. Decide early whether search needs login. Simplest: anyone can search, but only logged-in users get saved history.
@@ -57,12 +59,12 @@ C builds the application around A’s and B’s services: the Flask app and conf
 
 ### How to build spelling suggestions
 
-Write `suggest(query_terms)` in `services/spelling.py`. B’s `search()` calls it and puts the answer in `suggestion`.
+Write `suggest(query)` in `services/spelling.py`. B’s `search()` calls it and puts the answer in `suggestion`.
 
-1. Load the vocabulary (term and doc_freq from the `terms` table) once into memory, and reload it after each re-index.
-2. For each query term not in the vocabulary, compute Levenshtein edit distance against vocabulary terms within 2 characters of its length. Write the dynamic-programming version yourself.
-3. Pick the closest term with a distance of 2 or less, breaking ties by higher doc_freq.
-4. Return the corrected full query, or None if every term was found.
+1. Look up each query word in the `terms` table.
+2. For each word that is not there, read the terms within 2 characters of its length and compute the Levenshtein edit distance to each. Write the dynamic-programming version yourself.
+3. Pick the closest term with a distance of 2 or less, breaking ties by swapped letters first, then by higher doc_freq.
+4. Return the query text with only the wrong words replaced, or None if nothing changed.
 
 ### How to build the admin page
 
@@ -82,10 +84,10 @@ Write `suggest(query_terms)` in `services/spelling.py`. B’s `search()` calls i
 
 ### C’s tests (4)
 
-- [ ] Passwords are hashed and a wrong password fails login (use Flask’s `test_client`)
-- [ ] A normal user gets 403 on an admin route; an empty query returns a 400 error from the API
-- [ ] The highlighter wraps matching words in `<mark>` and escapes HTML
-- [ ] Edit distance is correct (“kitten” to “sitting” = 3) and “pyhton” suggests “python”
+- [x] Passwords are hashed and a wrong password fails login (use Flask’s `test_client`)
+- [x] A normal user gets 403 on an admin route; an empty query returns a 400 error from the API
+- [x] The highlighter wraps matching words in `<mark>` and escapes HTML
+- [x] Edit distance is correct (“kitten” to “sitting” = 3) and “pyhton” suggests “python”
 
 ### README and bonus
 
