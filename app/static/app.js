@@ -10,17 +10,34 @@ document.getElementById("theme-button").addEventListener("click", () => {
   localStorage.setItem("theme", page.dataset.bsTheme);
 });
 
-const sidebarButton = document.getElementById("sidebar-button");
-sidebarButton.setAttribute("aria-expanded", page.dataset.sidebar === "open");
-sidebarButton.addEventListener("click", () => {
-  page.dataset.sidebar = page.dataset.sidebar === "open" ? "closed" : "open";
-  sidebarButton.setAttribute("aria-expanded", page.dataset.sidebar === "open");
-  localStorage.setItem("sidebar", page.dataset.sidebar);
+const menuButton = document.getElementById("menu-button"); // the small button that shows the menu
+const hideButton = document.getElementById("sidebar-button"); // the button inside the menu that hides it
+
+function setMenu(state) {
+  page.dataset.menu = state;
+  localStorage.setItem("menu", state);
+  menuButton.setAttribute("aria-expanded", state === "open");
+}
+
+function toggleMenu() {
+  const opening = page.dataset.menu === "closed";
+  setMenu(opening ? "open" : "closed");
+  // The button that was clicked is now hidden, so move the keyboard to the other one.
+  (opening ? hideButton : menuButton).focus();
+}
+
+menuButton.setAttribute("aria-expanded", page.dataset.menu === "open");
+menuButton.addEventListener("click", toggleMenu);
+hideButton.addEventListener("click", toggleMenu);
+
+// On a phone, a tap next to the menu hides it.
+document.querySelector(".page").addEventListener("click", () => {
+  if (innerWidth < 768 && page.dataset.menu === "open") setMenu("closed");
 });
 
 // Press / to jump to the search box, unless you are already typing somewhere.
 document.addEventListener("keydown", (event) => {
-  const box = document.querySelector(".search-box input");
+  const box = document.querySelector(".search-box input, .home .palette input");
   const busy = document.activeElement.matches("input, textarea, select") || document.querySelector("dialog[open]");
   if (event.key !== "/" || event.ctrlKey || event.metaKey || busy || !box) return;
   event.preventDefault();
@@ -33,6 +50,27 @@ for (const picture of document.querySelectorAll(".favicon img")) {
   const show = () => picture.classList.add("loaded");
   if (picture.complete && picture.naturalWidth) show();
   else picture.addEventListener("load", show);
+}
+
+// The cover of a saved website. app/utils/site.py gives two addresses: a big icon and a small one.
+for (const picture of document.querySelectorAll(".cover img")) {
+  const check = () => {
+    if (picture.naturalWidth) picture.classList.add("loaded");
+    else if (picture.dataset.next) {
+      picture.src = picture.dataset.next;
+      delete picture.dataset.next; // the next time there is nothing left to try
+    }
+  };
+  picture.addEventListener("load", check);
+  picture.addEventListener("error", check);
+  if (picture.complete) check();
+}
+
+// Home page: the window to save a website.
+const siteWindow = document.getElementById("site-window");
+if (siteWindow) {
+  document.getElementById("add-site").addEventListener("click", () => siteWindow.showModal());
+  document.getElementById("site-cancel").addEventListener("click", () => siteWindow.close());
 }
 
 // The eyes of the big logo look at the mouse.

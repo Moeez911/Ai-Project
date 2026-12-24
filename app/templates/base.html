@@ -1,4 +1,4 @@
-<!doctype html>
+{% from "_macros.html" import icon %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -12,6 +12,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the content</a>
+  <button class="menu-button" id="menu-button" aria-label="Show the menu" title="Show the menu" aria-expanded="false" aria-controls="sidebar">{{ icon("sidebar") }}</button>
   {% include "_sidebar.html" %}
   <div class="page">
     {% block topbar %}
@@ -25,7 +26,7 @@
       {% block content %}{% endblock %}
     </main>
   </div>
-  {% include "_palette.html" %}
+  {% block palette %}{% include "_palette.html" %}{% endblock %}
   <script src="{{ url_for('static', filename='app.js') }}"></script>
   <script src="{{ url_for('static', filename='palette.js') }}"></script>
   {% block scripts %}{% endblock %}

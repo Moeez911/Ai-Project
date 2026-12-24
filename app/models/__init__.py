@@ -22,9 +22,11 @@ from app.models.media_posting import MediaPosting  # noqa: E402
 from app.models.page import Page  # noqa: E402
 from app.models.posting import Posting  # noqa: E402
 from app.models.query import Query  # noqa: E402
+from app.models.saved_site import SavedSite  # noqa: E402
 from app.models.term import Term  # noqa: E402
 from app.models.user import User  # noqa: E402
 
 __all__ = [
-    "db", "utc_now", "CrawlJob", "Link", "Media", "MediaPosting", "Page", "Posting", "Query", "Term", "User",
+    "db", "utc_now", "CrawlJob", "Link", "Media", "MediaPosting", "Page", "Posting", "Query", "SavedSite",
+    "Term", "User",
 ]

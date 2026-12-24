@@ -1,13 +1,20 @@
 // The Ctrl+K command palette (Member C)
+// On the home page it is always open, as a part of the page. On other pages it is a <dialog>.
 
 const palette = document.getElementById("palette");
+const isWindow = palette.matches("dialog");
+const paletteForm = palette.querySelector("form");
 const paletteInput = palette.querySelector("input");
 const paletteList = document.getElementById("palette-list");
 let pastSearches = []; // only for people who are logged in
 let chosen = 0;        // which line is marked now
 
 function openPalette() {
-  if (palette.open) return;
+  if (!isWindow) {
+    paletteInput.focus();
+    paletteInput.select();
+    return;
+  }
   paletteInput.value = "";
   showCommands();
   palette.showModal();
@@ -25,7 +32,7 @@ async function loadPastSearches() {
 }
 
 function searchFor(text) {
-  location.href = `${palette.dataset.searchUrl}?q=${encodeURIComponent(text)}`;
+  location.href = `${paletteForm.action}?q=${encodeURIComponent(text)}`;
 }
 
 // Every command is a label, a small hint and what to do when it is picked.
@@ -52,7 +59,7 @@ function showCommands() {
     hint.textContent = command.hint;
     line.append(hint);
     line.addEventListener("click", () => {
-      palette.close();
+      if (isWindow) palette.close();
       command.run();
     });
     line.addEventListener("pointermove", () => mark(number));
@@ -67,16 +74,20 @@ function mark(number) {
   if (!lines.length) return;
   chosen = (number + lines.length) % lines.length; // after the last line comes the first
   lines.forEach((line, i) => line.setAttribute("aria-selected", i === chosen));
-  lines[chosen].scrollIntoView({ block: "nearest" });
   // Tells screen readers which line is marked, while the cursor stays in the box.
   paletteInput.setAttribute("aria-activedescendant", lines[chosen].id);
+}
+
+function move(step) {
+  mark(chosen + step);
+  paletteList.children[chosen]?.scrollIntoView({ block: "nearest" });
 }
 
 paletteInput.addEventListener("input", showCommands);
 paletteInput.addEventListener("keydown", (event) => {
   if (event.isComposing) return; // still writing a letter, for example in Chinese
-  if (event.key === "ArrowDown") mark(chosen + 1);
-  else if (event.key === "ArrowUp") mark(chosen - 1);
+  if (event.key === "ArrowDown") move(1);
+  else if (event.key === "ArrowUp") move(-1);
   else if (event.key === "Enter") paletteList.children[chosen]?.click();
   else return;
   event.preventDefault();
@@ -84,8 +95,14 @@ paletteInput.addEventListener("keydown", (event) => {
 
 // A click on the dark area around the box closes it.
 palette.addEventListener("click", (event) => {
-  if (event.target === palette) palette.close();
+  if (isWindow && event.target === palette) palette.close();
 });
+
+// On the home page the list is there from the start.
+if (!isWindow) {
+  showCommands();
+  loadPastSearches();
+}
 
 for (const button of document.querySelectorAll("[data-open-palette]")) {
   button.addEventListener("click", openPalette);
