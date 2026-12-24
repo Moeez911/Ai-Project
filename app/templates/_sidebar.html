@@ -1,0 +1,37 @@
+{# data-command puts a link or button in the Ctrl+K palette too. #}
+{% from "_macros.html" import icon, logo %}
+<aside class="sidebar" aria-label="Main menu">
+  <a class="brand" href="{{ url_for('search.home') }}" title="Mini Search Engine">{{ logo() }}<span class="label">Mini Search Engine</span></a>
+
+  <nav class="side-links">
+    {% macro side_link(url, label, picture, active=false, extra="") %}
+      <a class="side-link {{ extra }}" href="{{ url }}" title="{{ label }}" data-command {% if active %}aria-current="page"{% endif %}>{{ icon(picture) }}<span class="label">{{ label }}</span></a>
+    {% endmacro %}
+
+    {% set searching = request.endpoint in ("search.home", "search.results", "search.images", "search.videos") %}
+    {{ side_link(url_for("search.home"), "Search", "search", searching and section == "search.results") }}
+    {% for name, label, picture in sections[1:] %}
+      {{ side_link(url_for(name, q=query) if query and not error else url_for("search.home", tab=name.split(".")[1]),
+                   label, picture, searching and section == name, "wide-only") }}
+    {% endfor %}
+    {% if current_user %}
+      {{ side_link(url_for("search.history"), "History", "history", request.endpoint == "search.history") }}
+      {% if current_user.role == "admin" %}
+        {{ side_link(url_for("admin.dashboard"), "Admin", "admin", request.blueprint == "admin") }}
+      {% endif %}
+    {% endif %}
+  </nav>
+
+  <div class="side-links side-bottom">
+    {% if current_user %}
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <button class="side-link" title="Log out {{ current_user.username }}" data-command>{{ icon("logout") }}<span class="label">Log out {{ current_user.username }}</span></button>
+      </form>
+    {% else %}
+      {{ side_link(url_for("auth.login"), "Log in", "login", request.endpoint == "auth.login") }}
+      {{ side_link(url_for("auth.register"), "Register", "register", request.endpoint == "auth.register") }}
+    {% endif %}
+    <button class="side-link" id="theme-button" title="Light or dark" data-command>{{ icon("theme") }}<span class="label">Light or dark</span></button>
+    <button class="side-link wide-only" id="sidebar-button" title="Toggle menu" aria-expanded="true" data-command>{{ icon("sidebar") }}<span class="label">Toggle menu</span></button>
+  </div>
+</aside>

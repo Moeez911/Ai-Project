@@ -1,0 +1,20 @@
+{# The lines above the results: how many, how fast, and "Did you mean". #}
+<p class="summary">
+  About {{ "{:,}".format(answer.total) }} result{{ "" if answer.total == 1 else "s" }}
+  ({{ "%.2f"|format(answer.took_ms / 1000) }} s)
+</p>
+{% if answer.suggestion %}
+  <p class="suggestion">Did you mean <a href="{{ url_for(section, q=answer.suggestion) }}">{{ answer.suggestion }}</a>?</p>
+{% endif %}
+{% if answer.partial and answer.results %}
+  <p class="surface note">Nothing has all your words. These results have some of them.</p>
+{% endif %}
+{% if not answer.results %}
+  <div class="surface empty">
+    {% if answer.total %}
+      <p>There are only {{ last_page }} pages of results. <a href="{{ url_for(section, q=query) }}">Go to page 1</a></p>
+    {% else %}
+      <p>Nothing matches this search. Try fewer words, or put OR between them.</p>
+    {% endif %}
+  </div>
+{% endif %}

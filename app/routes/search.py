@@ -1,7 +1,7 @@
 """Search pages (web, images, videos) and history page (Member C)."""
 from flask import Blueprint, g, render_template, request
 
-from app.services import history_service
+from app.services import history_service, related_service
 from app.services.media_search import search_images, search_videos
 from app.services.search_service import search
 from app.utils.decorators import login_required
@@ -43,6 +43,7 @@ def results():
         page=page,
         last_page=last_page,
         buttons=page_buttons(page, last_page),
+        panel=related_service.get_panel(query, answer["results"]),
     )
 
 

@@ -1,0 +1,12 @@
+{# All, Images, Videos. With no search yet, a tab only changes where the search box sends you. #}
+{% from "_macros.html" import icon %}
+{% if sections|length > 1 %}
+  <nav class="tabs" aria-label="What to search for">
+    {% for name, label, picture in sections %}
+      <a class="tab" {% if name == section %}aria-current="page"{% endif %}
+         href="{{ url_for(name, q=query) if query and not error else url_for('search.home', tab=name.split('.')[1]) }}">
+        {{ icon(picture) }}{{ label }}
+      </a>
+    {% endfor %}
+  </nav>
+{% endif %}

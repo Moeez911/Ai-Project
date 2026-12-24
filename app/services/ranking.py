@@ -2,8 +2,8 @@
 import math
 
 K1 = 1.5  # how much repeating a word helps (higher = repeats keep helping)
-TITLE_BONUS = 0.5  # how much a title that is exactly the query is worth
 B = 0.75  # how much long pages are held back (0 = not at all, 1 = fully)
+TITLE_BONUS = 0.5  # how much a title that is exactly the query is worth
 
 
 def idf(total_pages, doc_freq):
