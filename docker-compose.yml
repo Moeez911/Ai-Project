@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    env_file: .env
+    volumes:
+      # Keep the database when the container is replaced.
+      - data:/app/instance
+
+volumes:
+  data:
