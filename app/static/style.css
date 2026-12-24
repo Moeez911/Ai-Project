@@ -1,0 +1,5 @@
+/* Small additions to Bootstrap (Member C) */
+.narrow { max-width: 40rem; }
+.results { max-width: 46rem; }
+.form-box { max-width: 22rem; }
+mark { padding: 0 .1em; background: #ffe58a; }
