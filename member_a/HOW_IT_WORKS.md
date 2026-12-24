@@ -57,6 +57,7 @@ The main functions:
 | Function | Its job |
 | --- | --- |
 | `normalize_url` | Tidies an address, so `/a#top` and `/a/` both count as `/a` |
+| `Scope` | Knows which part of the web the robot may visit |
 | `PoliteFetcher` | Checks `robots.txt`, waits, downloads |
 | `parse_page` | Takes the title, text and links out of the HTML |
 | `save_page` | Puts the page and its links in the database |

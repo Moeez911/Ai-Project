@@ -55,17 +55,26 @@ def normalize_url(base, href):
     return urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/"), parts.query, ""))
 
 
-def seed_scope(seed_url):
-    """Return (host, folder) for a seed URL. Only pages inside are crawled."""
-    parts = urlsplit(seed_url)
-    return parts.netloc, parts.path.rpartition("/")[0] + "/"
+class Scope:
+    """The part of the web that one crawl may visit: the folder of each seed URL."""
 
+    def __init__(self, seeds):
+        parts = [urlsplit(seed) for seed in seeds]
+        self.folders = {(part.netloc, part.path.rpartition("/")[0] + "/") for part in parts}
+        self.https_hosts = {part.netloc for part in parts if part.scheme == "https"}
 
-def in_scope(url, scopes):
-    """Return True if the URL is inside the folder of any seed."""
-    parts = urlsplit(url)
-    # The added slash lets /3 count as being inside the folder /3/.
-    return any(parts.netloc == host and (parts.path + "/").startswith(folder) for host, folder in scopes)
+    def contains(self, url):
+        """Return True if the URL is inside the folder of any seed."""
+        parts = urlsplit(url)
+        # The added slash lets /3 count as being inside the folder /3/.
+        path = parts.path + "/"
+        return any(parts.netloc == host and path.startswith(folder) for host, folder in self.folders)
+
+    def prefer_https(self, url):
+        """Change http to https if the seed used https, so no page is saved under both."""
+        if url.startswith("http://") and urlsplit(url).netloc in self.https_hosts:
+            return "https://" + url.removeprefix("http://")
+        return url
 
 
 # ---------- Reading a page ----------
@@ -141,11 +150,11 @@ class PoliteFetcher:
             self.robots[site] = self._load_robots(site, parts.netloc)
         return self.robots[site].can_fetch(USER_AGENT, url)
 
-    def fetch(self, url, scopes):
+    def fetch(self, url, scope):
         """Return (final URL, response) for an HTML page, or None if it must be skipped."""
         # We follow redirects ourselves, so each new address gets the same checks.
         for _ in range(MAX_REDIRECTS + 1):
-            if not in_scope(url, scopes):
+            if not scope.contains(url):
                 logger.info("Skipped, outside the seed folders: %s", url)
                 return None
             if not self.allowed(url):
@@ -158,6 +167,7 @@ class PoliteFetcher:
                         url = resolve_url(url, response.headers["Location"])
                         if url is None:
                             return None
+                        url = scope.prefer_https(url)
                         continue
                     if response.status_code != 200:
                         logger.warning("Skipped, status %s: %s", response.status_code, url)
@@ -176,11 +186,12 @@ class PoliteFetcher:
 
 # ---------- Saving ----------
 
-def save_page(job_id, url, depth, response):
+def save_page(job_id, url, depth, response, scope):
     """Save one page and its links. Return the full link URLs found on it."""
     header = response.headers.get("Content-Type", "").lower()
     encoding = response.encoding if "charset" in header else None  # None = look inside the page
     title, content, links = parse_page(response.content, response.url, encoding)
+    links = list(dict.fromkeys(scope.prefer_https(link) for link in links))
 
     page = db.session.query(Page).filter_by(url=url).first()
     if page is None:
@@ -293,7 +304,7 @@ def _crawl(job):
     # Copied out of the row, because these are read thousands of times.
     job_id, max_pages, max_depth = job.id, job.max_pages, job.max_depth
     seeds = job.seed_urls.split()
-    scopes = {seed_scope(seed) for seed in seeds}
+    scope = Scope(seeds)
     fetcher = PoliteFetcher(job.delay_seconds)
 
     queues = {}      # host -> queue of (url, depth)
@@ -303,7 +314,7 @@ def _crawl(job):
 
     def add(url, depth):
         key = normalize_url(url, "")
-        if key not in seen and in_scope(url, scopes):
+        if key not in seen and scope.contains(url):
             seen.add(key)
             queues.setdefault(urlsplit(url).netloc, deque()).append((url, depth))
 
@@ -318,7 +329,7 @@ def _crawl(job):
         host = min(waiting, key=fetcher.seconds_to_wait)
         url, depth = queues[host].popleft()
 
-        fetched = fetcher.fetch(url, scopes)
+        fetched = fetcher.fetch(url, scope)
         if fetched is None:
             continue
         final_url, response = fetched
@@ -330,7 +341,7 @@ def _crawl(job):
         seen.add(page_url)
         saved.add(page_url)
 
-        links = save_page(job_id, page_url, depth, response)
+        links = save_page(job_id, page_url, depth, response, scope)
         job.pages_crawled = len(saved)
         # Saved after every page: progress is live, and the database is never
         # locked while we wait for the next page.

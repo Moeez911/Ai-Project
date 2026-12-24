@@ -8,7 +8,7 @@ import requests
 from app import create_app
 from app.models import CrawlJob, Link, Page, db
 from app.services import crawler
-from app.services.crawler import PoliteFetcher, create_job, normalize_url, run_crawl
+from app.services.crawler import PoliteFetcher, Scope, create_job, normalize_url, run_crawl
 
 SITE = "http://site.test"
 
@@ -75,11 +75,11 @@ def test_robots_txt_blocks_a_url(web):
     rules.parse(["User-agent: *", "Disallow: /private"])
     fetcher = PoliteFetcher(delay=0)
     fetcher.robots[SITE] = rules
-    scopes = {("site.test", "/")}
+    scope = Scope([SITE + "/"])
     web[SITE + "/open"] = web[SITE + "/private/x"] = links_to()
 
-    assert fetcher.fetch(SITE + "/open", scopes) is not None
-    assert fetcher.fetch(SITE + "/private/x", scopes) is None
+    assert fetcher.fetch(SITE + "/open", scope) is not None
+    assert fetcher.fetch(SITE + "/private/x", scope) is None
     assert web["requested"] == [SITE + "/open"]
 
 
@@ -137,6 +137,16 @@ def test_redirect_is_followed_and_its_links_are_joined(app, web):
     assert "http://other.test/" not in web["requested"]
 
 
+def test_http_copy_of_an_https_page_is_not_saved_twice(app, web):
+    web["https://site.test/"] = links_to("http://site.test/a", "/a", "/b")
+    web["https://site.test/a"] = links_to()
+    web["https://site.test/b"] = {"status": 308, "location": "http://site.test/b/"}
+    web["https://site.test/b/"] = links_to()
+    crawl("https://site.test/")
+    assert saved_urls() == {"https://site.test", "https://site.test/a", "https://site.test/b"}
+    assert db.session.query(Link).filter(Link.to_page_id.is_(None)).count() == 0
+
+
 def test_crawl_stays_in_the_seed_folder(app, web):
     web[SITE + "/3/"] = links_to("a.html", "/2/old.html", "/3")
     web[SITE + "/3/a.html"] = links_to()
@@ -161,7 +171,7 @@ def test_waits_between_requests_to_one_site(monkeypatch, web):
     web[SITE + "/robots.txt"] = {"body": "User-agent: *\nCrawl-delay: 3", "content_type": "text/plain"}
     web[SITE + "/a"] = links_to()
     fetcher = PoliteFetcher(delay=1)
-    fetcher.fetch(SITE + "/a", {("site.test", "/")})
+    fetcher.fetch(SITE + "/a", Scope([SITE + "/"]))
     assert clock["now"] == 103.0  # robots.txt first, then the 3 seconds it asked for
     assert fetcher.seconds_to_wait("site.test") == 3.0
     assert fetcher.seconds_to_wait("other.test") == 0.0
