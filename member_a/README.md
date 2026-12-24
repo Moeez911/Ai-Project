@@ -10,7 +10,8 @@ This folder is yours. It holds your guide, and you can keep notes and viva pract
 - [`app/services/crawler.py`](../app/services/crawler.py)
 - [`app/services/pagerank.py`](../app/services/pagerank.py)
 - [`app/services/stats_service.py`](../app/services/stats_service.py)
-- `scripts/seed.py`: you create this
+- [`scripts/seed.py`](../scripts/seed.py) and [`scripts/crawl.py`](../scripts/crawl.py)
+- [`HOW_IT_WORKS.md`](HOW_IT_WORKS.md): every file explained simply, plus viva questions
 - [`tests/`](../tests/): `test_crawler.py`, `test_pagerank.py`
 
 ## Start here
@@ -57,9 +58,9 @@ PR(p) = \frac{1-d}{N} + d \sum_{q \to p} \frac{PR(q)}{L(q)}
 
 ### A’s tests (3)
 
-- [ ] URL normalizer removes fragments and resolves relative links
-- [ ] Crawler skips a URL that robots.txt disallows (use a `RobotFileParser` fed with fake robots.txt lines, no network)
-- [ ] PageRank on a 4-page hand-made graph sums to 1 and ranks the most-linked page highest
+- [x] URL normalizer removes fragments and resolves relative links
+- [x] Crawler skips a URL that robots.txt disallows (use a `RobotFileParser` fed with fake robots.txt lines, no network)
+- [x] PageRank on a 4-page hand-made graph sums to 1 and ranks the most-linked page highest
 
 ### What A must be able to explain in the viva
 
