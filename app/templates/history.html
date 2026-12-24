@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}History - Mini Search Engine{% endblock %}
+{% block content %}
+<h1 class="h3">Your last searches</h1>
+{% if searches %}
+  <div class="table-responsive">
+    <table class="table">
+      <thead><tr><th>Search</th><th class="text-end">Results</th><th>When</th></tr></thead>
+      <tbody>
+        {% for search in searches %}
+          <tr>
+            <td class="text-break"><a href="{{ url_for('search.results', q=search.query) }}">{{ search.query }}</a></td>
+            <td class="text-end">{{ search.results_count }}</td>
+            <td><time datetime="{{ search.created_at }}">{{ search.created_at }}</time></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p>You have not searched for anything yet. <a href="{{ url_for('search.home') }}">Search now</a></p>
+{% endif %}
+{% endblock %}
