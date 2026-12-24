@@ -120,6 +120,21 @@ def parse_page(html, url, encoding=None):
     return title[:500], content.get_text(" ", strip=True), links, find_media(content, url)
 
 
+def main_address(html, url):
+    """Return the address the page itself calls its main one, or `url` if it names none.
+
+    /wiki/Einstein and /wiki/Albert_Einstein show the same article. Both say that
+    the second is the main address, so the article is saved only once.
+    """
+    for tag in re.findall(rb"<link\b[^>]*>", html):
+        link = BeautifulSoup(tag, "html.parser").link
+        if link and "canonical" in (link.get("rel") or []):
+            main = resolve_url(url, link.get("href") or "")
+            same_site = main and urlsplit(main).netloc == urlsplit(url).netloc
+            return main if same_site else url
+    return url
+
+
 class PoliteFetcher:
     """Downloads pages, but obeys robots.txt and waits between requests to one site."""
 
@@ -385,6 +400,9 @@ def _crawl(job):
         if fetched is None:
             continue
         final_url, response = fetched
+        main_url = scope.prefer_https(main_address(response.content, final_url))
+        if scope.contains(main_url):
+            final_url = main_url
         page_url, asked_url = normalize_url(final_url, ""), normalize_url(url, "")
         if page_url != asked_url:
             redirects[asked_url] = page_url

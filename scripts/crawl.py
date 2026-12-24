@@ -21,7 +21,7 @@ WIKI_TOPICS = """
     Pakistan Lahore Karachi Islamabad India China Japan United_States New_York_City London Paris
     Africa Europe Islam Religion History World_War_II Ancient_Egypt
     Cricket Association_football Basketball Tennis Olympic_Games Lionel_Messi Cristiano_Ronaldo Babar_Azam
-    Movie Marvel_Cinematic_Universe Harry_Potter Television Music Taylor_Swift Michael_Jackson Anime Video_game Minecraft
+    Movie Bollywood Shah_Rukh_Khan Marvel_Cinematic_Universe Harry_Potter Television Music Taylor_Swift Michael_Jackson Anime Video_game Minecraft
     Science Physics Chemistry Biology Mathematics Medicine Human_body Disease Albert_Einstein
     Solar_System Moon Black_hole NASA SpaceX Earth Volcano Climate_change Weather
     Animal Cat Dog Bird Lion Dinosaur Shark Plant Food Pizza Rice

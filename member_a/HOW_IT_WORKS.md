@@ -128,6 +128,8 @@ start_in_background(current_app._get_current_object(), job_id)
 
 **How do you stop one topic from filling the whole crawl?** Every seed has its own to-do list, and the lists of one website take turns. So Pakistan, football and space each get a fair share.
 
+**What if one page has two addresses?** `/wiki/Einstein` and `/wiki/Albert_Einstein` show the same article. The page's HTML names its main address (`rel="canonical"`), and we save it under that one only.
+
 **Why do you skip pages such as `File:` and `Talk:` on Wikipedia?** They are for the people who write Wikipedia, not for readers.
 
 **Are you allowed to show other people's pictures?** We show them from their own website and link to the page they came from, like other search engines do. We keep no copies.
