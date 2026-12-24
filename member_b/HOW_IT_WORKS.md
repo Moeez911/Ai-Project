@@ -33,7 +33,7 @@ It also remembers each word's seat number (its **position**). In "Python is fun"
 
 A big book has a list at the back: "Cats: pages 4, 9". You look there instead of reading the whole book. This file makes that list for all the pages. It is called an **inverted index**.
 
-For every word it writes down which pages have it, how many times, and in which seats. A word in the title counts twice, because titles are important.
+For every word it writes down which pages have it, how many times, and in which seats. A word in the title counts twice, because titles are important. It makes a second, smaller list for the pictures and videos.
 
 It builds the whole list in memory first and saves it in one go, because saving one line at a time is slow. If something breaks halfway, the old list stays safe.
 
@@ -46,6 +46,8 @@ Many pages can have your word, so which comes first? The judge gives points. Thi
 - **The page is very long:** fewer points, because long pages contain lots of words by luck.
 
 Then it adds **PageRank**, which means how popular a page is with other pages. The final score is 80% BM25 and 20% PageRank. Both are first squeezed to between 0 and 1, so they can be added fairly. This is why the last result can show a score of 0: it is the lowest of the pages that matched, not a bad match.
+
+Last comes the **title bonus**. If you type `new york` and a page is called "New York", that page is probably what you want, so it gets extra points. "New York City" gets a bit less, because only 2 of its 3 words match. Before this, a book that only mentioned The New York Times came first.
 
 ### 4. `app/services/query_parser.py`: the question reader
 
@@ -68,9 +70,15 @@ The boss asks everyone else to do their job, in this order:
 5. Cut out 10 results and a small piece of text (a **snippet**) for each one.
 6. If a word is unknown, ask Member C's spelling checker for a suggestion.
 
+If you type several plain words and **no page has them all**, the boss shows the pages with the most of your words and says so (`partial` is true). It never does this for `"phrases"`, `AND` or `OR`, because then you asked for something exact.
+
+### 5b. `app/services/media_search.py`: the picture and video finder
+
+It works like the boss, but for pictures and videos. The words of a picture are its caption (counts twice), its file name and the title of its page. BM25 gives the points here too. If one picture is on five pages, you see it once.
+
 ### 6. `app/models/page.py`, `term.py`, `posting.py`: the boxes
 
-These are three of the seven database tables: the pages, the words, and which word is on which page. They are Member A's job in the plan, but search cannot run without them, so they were made here from the team guide. Member A made the other four.
+These are three of the nine database tables: the pages, the words, and which word is on which page. They are Member A's job in the plan, but search cannot run without them, so they were made here from the team guide. Member A made the other four.
 
 ### 7. `tests/`: the checkers
 

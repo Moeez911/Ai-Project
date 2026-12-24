@@ -77,9 +77,17 @@ def _video_files(content, page_url):
         name = words_in_file_name(tag.get("data-mwtitle") or url)
         yield {
             "kind": "video", "url": url, "provider": "File", "embed_url": None,
-            "thumbnail_url": _full_url(page_url, tag.get("poster")),
+            "thumbnail_url": _bigger_still(tag, _full_url(page_url, tag.get("poster"))),
             "caption": _join(tag.get("title") or tag.get("aria-label"), _text_beside(tag)) or name,
         }
+
+
+def _bigger_still(tag, url):
+    """Wikimedia lists show tiny stills, 120 dots wide. Ask for 330, if the video is that big."""
+    widths = [_size(source.get("data-width")) or 0 for source in tag.find_all("source")]
+    if url and "/thumb/" in url and max(widths, default=0) >= 330:
+        return url.replace("/120px-", "/330px-")
+    return url
 
 
 def _players(content, page_url):
@@ -172,4 +180,4 @@ def _text_beside(tag):
 def _join(*texts):
     """Join the texts with one space between words, and leave out repeats."""
     clean = dict.fromkeys(" ".join((text or "").split()) for text in texts)
-    return " ".join(text for text in clean if text)[:MAX_CAPTION]
+    return " ".join(text for text in clean if re.search(r"\w", text))[:MAX_CAPTION]

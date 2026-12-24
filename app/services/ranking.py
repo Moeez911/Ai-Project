@@ -1,5 +1,6 @@
 """BM25 ranking written by hand, blended with PageRank (Member B)."""
 import math
+from collections import Counter
 
 K1 = 1.5  # how much repeating a word helps (higher = repeats keep helping)
 B = 0.75  # how much long pages are held back (0 = not at all, 1 = fully)
@@ -31,6 +32,17 @@ def bm25_scores(postings, page_lengths, total_pages, average_length):
                     term_freq, page_lengths[page_id], average_length, term_idf
                 )
     return scores
+
+
+def closest_matches(postings):
+    """Return the pages that have the most query words, for when no page has them all.
+
+    For "taylor swift songs", pages with 2 of the words win over pages with only
+    "swift", which could be about the bird.
+    """
+    words_on_page = Counter(page_id for pages in postings.values() for page_id in pages)
+    most = max(words_on_page.values(), default=0)
+    return {page_id for page_id, words in words_on_page.items() if words == most}
 
 
 def min_max(scores):

@@ -27,8 +27,8 @@ def search(query, page=1, per_page=10):
     matches = _find_matches(groups, postings, term_ids)
     partial = False
     if not matches and can_relax(query, groups):
-        # No page has every word, so show the pages that have some of them.
-        matches = {page_id for pages in postings.values() for page_id in pages}
+        # No page has every word, so show the pages that have the most of them.
+        matches = ranking.closest_matches(postings)
         partial = bool(matches)
     scores = _score(matches, postings, term_ids)
 

@@ -67,6 +67,14 @@ def normalize_url(base, href):
     return urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/"), parts.query, ""))
 
 
+def is_wiki_work_page(url):
+    """Return True for Wikipedia's talk pages, file pages, "edit this page" and so on."""
+    parts = urlsplit(url)
+    return bool(WIKI_WORK_PAGES.match(unquote(parts.path))) or (
+        parts.path.startswith("/wiki/") and bool(parts.query)
+    )
+
+
 class Scope:
     """The part of the web that one crawl may visit: the folder of each seed URL."""
 
@@ -394,7 +402,7 @@ def _crawl(job):
 
         if depth < max_depth:
             for link in links:
-                if not WIKI_WORK_PAGES.match(unquote(urlsplit(link).path)):
+                if not is_wiki_work_page(link):
                     add(number, link, depth + 1)
 
     resolve_links(redirects)

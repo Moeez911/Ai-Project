@@ -39,6 +39,7 @@ def test_picture_gets_its_full_address_caption_and_size():
 @pytest.mark.parametrize("html", [
     '<img src="icon.png" alt="Edit" width="20" height="20">',
     '<img src="line.png" alt="">',
+    '<img src="line.png" alt="-">',
     '<img src="data:image/png;base64,AAAA" alt="A cat">',
     '<img src="javascript:alert(1)" alt="A cat">',
     '<img src="http://[broken" alt="A cat">',
@@ -95,6 +96,12 @@ def test_wikimedia_list_of_videos():
     assert (video["url"], video["caption"]) == ("https://site.test/v/Red_fox.ogv.480p.webm", "Red fox")
 
 
+@pytest.mark.parametrize("width, still", [("640", "330px"), ("320", "120px")])
+def test_tiny_still_is_swapped_for_a_bigger_one(width, still):
+    [video] = media_in(f'<video poster="/thumb/a/Fox.ogv/120px-Fox.ogv.jpg"><source src="/Fox.webm" data-width="{width}"></video>')
+    assert video["thumbnail_url"] == f"https://site.test/thumb/a/Fox.ogv/{still}-Fox.ogv.jpg"
+
+
 def test_sharpest_copy_of_a_picture_is_used():
     [cat] = media_in('<img src="cat.jpg" srcset="cat-m.jpg 1.5x, cat-l.jpg 2x" alt="Cat">')
     assert cat["url"] == "https://site.test/wiki/cat-l.jpg"
@@ -119,7 +126,7 @@ def test_only_the_main_part_of_a_page_is_read():
 
 def test_wikipedia_work_pages_are_skipped_but_a_seed_is_not(app, web):
     seed = "https://site.test/wiki/Category:Videos"
-    web[seed] = links_to("/wiki/Avatar:_Fire", "/wiki/File:Cat.jpeg_2", "/wiki/User_talk:Me", "/wiki/Special%3ARandom")
+    web[seed] = links_to("/wiki/Avatar:_Fire", "/wiki/File:Cat.jpeg_2", "/wiki/User_talk:Me", "/wiki/New?action=edit", "/wiki/Special%3ARandom")
     web["https://site.test/wiki/Avatar:_Fire"] = links_to()
     crawl(seed)
     assert saved_urls() == {seed, "https://site.test/wiki/Avatar:_Fire"}
@@ -207,6 +214,7 @@ def test_some_of_the_words_are_enough_when_no_page_has_all(add_pages):
     answer = search("python cooking")
     assert answer["partial"] and answer["total"] == 2
     assert not search("python code")["partial"]
+    assert search("python code cooking")["total"] == 1  # only the page with 2 of the 3 words
     for strict in ('"python" cooking', "python AND cooking", "zebra"):
         assert search(strict)["total"] == 0
 
