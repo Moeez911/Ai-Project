@@ -1,5 +1,4 @@
 """Search (Member B)."""
-import logging
 import time
 from collections import defaultdict
 
@@ -8,8 +7,6 @@ from app.models import Page, Posting, Term, db
 from app.services import ranking, spelling
 from app.services.query_parser import parse_query
 from app.services.text_processing import tokenize
-
-logger = logging.getLogger(__name__)
 
 SNIPPET_WORDS = 30
 SNIPPET_WORDS_BEFORE = 10
@@ -36,7 +33,7 @@ def search(query, page=1, per_page=10):
 
     suggestion = None
     if terms and (not matches or len(term_ids) < len(terms)):
-        suggestion = _suggest(query)
+        suggestion = spelling.suggest(query)
 
     return {
         "results": results,
@@ -149,12 +146,3 @@ def make_snippet(content, terms):
     end = start + SNIPPET_WORDS
     snippet = " ".join(words[start:end])
     return ("... " if start > 0 else "") + snippet + (" ..." if end < len(words) else "")
-
-
-def _suggest(query):
-    """Ask Member C's spelling checker for a better query."""
-    try:
-        return spelling.suggest(query)
-    except NotImplementedError:
-        logger.debug("Spelling suggestions are not built yet")
-        return None

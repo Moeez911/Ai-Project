@@ -70,19 +70,32 @@ The boss asks everyone else to do their job, in this order:
 
 ### 6. `app/models/page.py`, `term.py`, `posting.py`: the boxes
 
-These are three of the seven database tables: the pages, the words, and which word is on which page. They are Member A's job in the plan, but search cannot run without them, so they were made here from the team guide. Member A adds the other four.
+These are three of the seven database tables: the pages, the words, and which word is on which page. They are Member A's job in the plan, but search cannot run without them, so they were made here from the team guide. Member A made the other four.
 
 ### 7. `tests/`: the checkers
 
 `test_text_processing.py`, `test_indexer.py` and `test_search.py` try small examples and check the answers. `conftest.py` gives each test a new empty database. Run them with `pytest`.
 
-## How it joins the other parts
+## How all the parts join together
 
-| Part | What happens now | What happens when they finish |
-| --- | --- | --- |
-| Member A's PageRank | It is skipped, so only BM25 decides the order | It joins in by itself, with no change here |
-| Member C's spelling | `suggestion` is always empty | "Did you mean" gets filled in by itself |
-| Member C's search page | You can only search in the terminal | C calls `search(query, page)` and shows the results |
+Think of a restaurant. Member A buys the food, Member B cooks it, and Member C serves it.
+
+```
+Admin clicks Start crawl (C) -> crawler saves pages (A) -> admin clicks Re-index (C)
+-> indexer makes the word list (B) -> PageRank gives popularity points (A)
+
+Someone types a search (C) -> search() finds and ranks the pages (B)
+-> spelling fixes unknown words (C) -> the page shows results with yellow words (C)
+```
+
+| Join | Where to see it in the code |
+| --- | --- |
+| C's website asks B for results | `routes/search.py` and `routes/api.py` call `search()` |
+| C's Re-index button wakes B's indexer | `routes/admin.py` calls `rebuild_index()` |
+| B's indexer asks A for popularity points | the end of `rebuild_index()` calls `compute_pagerank()` |
+| B's search asks C for spelling | `search()` calls `spelling.suggest(query)` |
+| C's yellow pen uses B's word cleaner | `utils/highlight.py` calls `tokenize()` |
+| C's Start crawl button sends out A's robot | `routes/admin.py` calls `start_in_background()` |
 
 ## Questions the teacher may ask
 
@@ -97,5 +110,9 @@ These are three of the seven database tables: the pages, the words, and which wo
 **How do I change the 80/20 mix?** Change `BM25_WEIGHT` in `.env` and restart the app. `1` means only BM25.
 
 **How do I add a stop word?** Add it to `STOP_WORDS` in `text_processing.py`, then rebuild the index.
+
+**Why can't I find a page I just crawled?** Crawling only saves the page. It gets into the word list when you click Re-index.
+
+**Why is a search slow while the index is being rebuilt?** SQLite lets one writer in at a time. Each search is saved in the history, so it waits until the rebuild has finished saving.
 
 **What can't it do?** It only understands the letters a to z and numbers, so `C++` disappears and `café` becomes `caf`. Brackets in a search are ignored.

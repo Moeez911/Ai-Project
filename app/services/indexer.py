@@ -74,10 +74,7 @@ def rebuild_index():
         raise
 
     # 3. Refresh PageRank (Member A's part).
-    try:
-        compute_pagerank()
-    except NotImplementedError:
-        logger.warning("PageRank is not built yet, so pages are ranked by BM25 only")
+    compute_pagerank()
 
     counts = {"pages": len(page_rows), "terms": len(term_rows), "postings": len(posting_rows)}
     logger.info("Index rebuilt in %.2f s: %s", time.perf_counter() - started, counts)
