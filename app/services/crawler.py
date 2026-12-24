@@ -8,7 +8,7 @@ import logging
 import re
 import threading
 import time
-from collections import deque
+from collections import Counter, deque
 from urllib.parse import unquote, urljoin, urlsplit, urlunsplit
 from urllib.robotparser import RobotFileParser
 
@@ -118,6 +118,12 @@ def parse_page(html, url, encoding=None):
     main = article or soup.select_one("main, [role=main]")
     content = main if main and main.get_text(strip=True) else soup
     return title[:500], content.get_text(" ", strip=True), links, find_media(content, url)
+
+
+def is_english(html):
+    """Read <html lang="...">. Our word cleaner knows only English. No lang counts as English."""
+    match = re.search(rb"<html\b[^>]*?\slang\s*=\s*[\"']?([a-zA-Z]+)", html[:5000])
+    return match is None or match[1].lower() == b"en"
 
 
 def main_address(html, url):
@@ -329,8 +335,11 @@ def start_in_background(app, job_id):
     return thread
 
 
-def run_crawl(job_id):
-    """Run one crawl job and update its crawl_jobs row as it goes."""
+def run_crawl(job_id, site_limits=None):
+    """Run one crawl job and update its crawl_jobs row as it goes.
+
+    site_limits is {host: most pages to save from it}, so one site cannot fill the crawl.
+    """
     job = db.session.get(CrawlJob, job_id)
     if job is None:
         raise ValueError(f"There is no crawl job {job_id}")
@@ -342,7 +351,7 @@ def run_crawl(job_id):
     db.session.commit()
 
     try:
-        _crawl(job)
+        _crawl(job, site_limits or {})
         if job.pages_crawled == 0:
             raise RuntimeError("No page could be saved. Check the seed URLs, robots.txt and the log.")
         job.status = "done"
@@ -356,7 +365,7 @@ def run_crawl(job_id):
     logger.info("Crawl job %s %s: %s pages", job_id, job.status, job.pages_crawled)
 
 
-def _crawl(job):
+def _crawl(job, site_limits):
     """The crawl itself: a breadth-first search, with one queue for each seed.
 
     The seeds of one site take turns. If they shared one queue, the first topic
@@ -372,6 +381,7 @@ def _crawl(job):
     taken = [0] * len(seeds)           # how many URLs were taken from each queue
     seen = set()     # every URL that was ever queued, so none is queued twice
     saved = set()    # every URL this job has saved
+    saved_from = Counter()  # host -> how many pages this job saved from it
     redirects = {}   # old URL -> the URL it sent us to
 
     def add(number, url, depth):
@@ -386,8 +396,9 @@ def _crawl(job):
     while len(saved) < max_pages:
         waiting = {}  # host -> the numbers of its queues that are not empty
         for number, queue in enumerate(queues):
-            if queue:
-                waiting.setdefault(urlsplit(queue[0][0]).netloc, []).append(number)
+            host = urlsplit(queue[0][0]).netloc if queue else None
+            if host and saved_from[host] < site_limits.get(host, max_pages):
+                waiting.setdefault(host, []).append(number)
         if not waiting:
             break
         # Visit the site that is ready first. While one site rests, we read another.
@@ -400,6 +411,9 @@ def _crawl(job):
         if fetched is None:
             continue
         final_url, response = fetched
+        if not is_english(response.content):
+            logger.info("Skipped, not in English: %s", final_url)
+            continue
         main_url = scope.prefer_https(main_address(response.content, final_url))
         if scope.contains(main_url):
             final_url = main_url
@@ -410,6 +424,7 @@ def _crawl(job):
             continue
         seen.add(page_url)
         saved.add(page_url)
+        saved_from[host] += 1
 
         links = save_page(job_id, page_url, depth, response, scope)
         job.pages_crawled = len(saved)

@@ -157,6 +157,25 @@ def test_one_page_with_two_addresses_is_saved_once(app, web):
     assert db.session.query(Link).filter(Link.to_page_id.is_(None)).count() == 0
 
 
+def test_a_site_limit_leaves_room_for_other_sites(app, web):
+    web[SITE + "/"] = links_to("/1", "/2", "/3")
+    web["http://other.test/"] = links_to("/1", "/2")
+    for path in ("/1", "/2", "/3"):
+        web[SITE + path] = web["http://other.test" + path] = links_to()
+    job_id = create_job(f"{SITE}/\nhttp://other.test/", max_pages=50, delay_seconds=0)
+    run_crawl(job_id, {"site.test": 2})
+    assert len([url for url in saved_urls() if url.startswith(SITE)]) == 2
+    assert len([url for url in saved_urls() if "other" in url]) == 3
+
+
+@pytest.mark.parametrize("html, saved", [
+    ('<html class="x" lang="en-US">', True), ("<html>", True), ("<html lang='es'>", False), ("<html lang=fr>", False),
+])
+def test_only_english_pages_are_saved(app, web, html, saved):
+    web[SITE + "/"] = {"body": html + "<title>T</title>text"}
+    assert (crawl().pages_crawled == 1) == saved
+
+
 def test_crawl_stays_in_the_seed_folder(app, web):
     web[SITE + "/3/"] = links_to("a.html", "/2/old.html", "/3")
     web[SITE + "/3/a.html"] = links_to()

@@ -1,10 +1,13 @@
 """BM25 ranking written by hand, blended with PageRank (Member B)."""
 import math
 from collections import Counter
+from urllib.parse import urlsplit
 
 K1 = 1.5  # how much repeating a word helps (higher = repeats keep helping)
 B = 0.75  # how much long pages are held back (0 = not at all, 1 = fully)
 TITLE_BONUS = 0.5  # how much a title that is exactly the query is worth
+PRACTICE_SITES = {"books.toscrape.com", "quotes.toscrape.com"}  # made-up shops for testing crawlers
+PRACTICE_WEIGHT = 0.4  # how much of their score they keep
 
 
 def idf(total_pages, doc_freq):
@@ -72,6 +75,14 @@ def add_title_bonus(scores, shares):
     """Lift the pages whose title is what was typed. Scores stay between 0 and 1."""
     return {
         page_id: (score + TITLE_BONUS * shares[page_id]) / (1 + TITLE_BONUS)
+        for page_id, score in scores.items()
+    }
+
+
+def hold_back_practice_sites(scores, urls):
+    """Lower the pages of the practice bookshop, so real websites come first."""
+    return {
+        page_id: score * PRACTICE_WEIGHT if urlsplit(urls[page_id]).netloc in PRACTICE_SITES else score
         for page_id, score in scores.items()
     }
 

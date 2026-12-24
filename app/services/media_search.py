@@ -91,7 +91,7 @@ def _load_postings(kind, terms):
 def _load_rows(kind, terms):
     """Return {media_id: row} for everything that has at least one of the words."""
     rows = (
-        db.session.query(Media.id, Media.url, Media.word_count, Media.caption, Page.title)
+        db.session.query(Media.id, Media.url, Media.word_count, Media.caption, Page.title, Page.url.label("page_url"))
         .join(Media.page)
         .join(MediaPosting, MediaPosting.media_id == Media.id)
         .filter(MediaPosting.kind == kind, MediaPosting.term.in_(terms), Media.word_count > 0)
@@ -130,6 +130,7 @@ def _rank(kind, matches, postings, rows):
     )
     lengths = {media_id: rows[media_id].word_count for media_id in matches}
     scores = ranking.bm25_scores(postings, lengths, total, average_length)
+    scores = ranking.hold_back_practice_sites(scores, {media_id: rows[media_id].page_url for media_id in matches})
 
     best = {}  # the same picture is often on many pages, so keep only its best place
     for media_id in sorted(scores, key=lambda media_id: (-scores[media_id], media_id)):

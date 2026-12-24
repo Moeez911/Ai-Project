@@ -1,7 +1,7 @@
 """Crawl real websites, then build the search index:  python scripts/crawl.py
 
-With no options it does the full crawl for the demo, which takes about 50
-minutes. For a quick try:  python scripts/crawl.py --pages 20
+With no options it does the full crawl for the demo, which takes about an
+hour. For a quick try:  python scripts/crawl.py --pages 20
 """
 import argparse
 import logging
@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app import create_app  # noqa: E402
 from app.models import CrawlJob, db  # noqa: E402
 from app.services.crawler import create_job, run_crawl  # noqa: E402
+from app.services.famous_sites import add_famous_sites  # noqa: E402
 from app.services.indexer import rebuild_index  # noqa: E402
 
 # Topics to start from on Simple English Wikipedia: short articles about everything.
@@ -38,21 +39,48 @@ VIDEO_TOPICS = """
     science physics chemistry biology mathematics food cooking plants cities history World_War_II
 """.split()
 
+# Travel guides on Wikivoyage.
+TRAVEL_PLACES = """
+    Pakistan Lahore Islamabad Karachi Hunza Istanbul Dubai Mecca London Paris Rome New_York_City Tokyo
+""".split()
+
 DEFAULT_SEEDS = [
     *(f"https://simple.wikipedia.org/wiki/{topic}" for topic in WIKI_TOPICS),
     *(f"https://commons.wikimedia.org/wiki/Category:Videos_of_{topic}" for topic in VIDEO_TOPICS),
-    "https://books.toscrape.com/",
-    "https://quotes.toscrape.com/",
+    *(f"https://en.wikivoyage.org/wiki/{place}" for place in TRAVEL_PLACES),
+    "https://www.nasa.gov/",
+    "https://science.nasa.gov/",
+    "https://theconversation.com/global",
+    "https://globalvoices.org/",
+    "https://www.nps.gov/index.htm",
+    "https://www.usgs.gov/",
+    "https://medlineplus.gov/",
+    "https://developer.mozilla.org/en-US/docs/Learn_web_development",
     "https://docs.python.org/3/",
     "https://nodejs.org/api/",
     "https://nodejs.org/learn/",
 ]
 
+# The most pages to take from each site. Wikipedia has no limit, so it gets the rest.
+SITE_LIMITS = {
+    "en.wikivoyage.org": 300,
+    "medlineplus.gov": 300,
+    "developer.mozilla.org": 250,
+    "docs.python.org": 250,
+    "www.nasa.gov": 200,
+    "science.nasa.gov": 200,
+    "theconversation.com": 200,
+    "www.nps.gov": 150,
+    "www.usgs.gov": 150,
+    "nodejs.org": 100,
+    "globalvoices.org": 60,  # its robots.txt asks for 10 seconds between pages
+}
+
 
 def main():
     parser = argparse.ArgumentParser(description="Crawl websites and build the search index.")
     parser.add_argument("seeds", nargs="*", default=DEFAULT_SEEDS, help="where to start")
-    parser.add_argument("--pages", type=int, default=4000, help="stop after this many pages")
+    parser.add_argument("--pages", type=int, default=4500, help="stop after this many pages")
     parser.add_argument("--depth", type=int, default=12, help="how many clicks away from the start")
     parser.add_argument("--delay", type=float, help="seconds between requests to one site")
     options = parser.parse_args()
@@ -63,11 +91,12 @@ def main():
             job_id = create_job("\n".join(options.seeds), options.pages, options.depth, options.delay)
         except ValueError as error:
             parser.error(str(error))
-        run_crawl(job_id)
+        run_crawl(job_id, SITE_LIMITS)
         job = db.session.get(CrawlJob, job_id)
         print(f"\nCrawl {job.status}: {job.pages_crawled} pages saved")
         if job.status == "failed":
             sys.exit(job.error)
+        print("Famous websites added:", add_famous_sites())
         print("Index built:", rebuild_index())
 
 
