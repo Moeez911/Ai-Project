@@ -14,6 +14,7 @@ def site_info(url):
         "path": " › ".join(folders),  # /catalogue/book-1 becomes catalogue › book-1
         "home": f"{parts.scheme}://{parts.netloc}/",
         "icon": f"{parts.scheme}://{parts.netloc}/favicon.ico",
+        "big_icon": f"{parts.scheme}://{parts.netloc}/apple-touch-icon.png",
         "letter": name[:1].upper() or "?",  # shown when the site has no icon
         # Adding up the letters gives a site the same colour every time.
         "tint": sum(map(ord, name)) % TINTS,

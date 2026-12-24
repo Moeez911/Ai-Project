@@ -1,0 +1,37 @@
+{# The websites this person saved, as boxes, and the window to add one. #}
+{% from "_macros.html" import icon %}
+<section class="saved" aria-labelledby="saved-title">
+  <h2 id="saved-title" class="visually-hidden">Saved websites</h2>
+  <ul>
+    {% for saved in saved_sites %}
+      {% set site = saved.url|site %}
+      <li class="saved-site">
+        <a class="saved-box" href="{{ saved.url }}" title="{{ saved.url }}">
+          {# app.js tries the big icon, then the small one. If both fail, the letter stays. #}
+          <span class="cover tint-{{ site.tint }}" aria-hidden="true">{{ site.letter }}<img src="{{ site.big_icon }}" data-next="{{ site.icon }}" alt="" referrerpolicy="no-referrer"></span>
+          <span class="saved-name">{{ saved.name }}</span>
+        </a>
+        <form method="post" action="{{ url_for('saved.remove', site_id=saved.id) }}">
+          <button class="saved-remove" aria-label="Remove {{ saved.name }}" title="Remove">{{ icon("close") }}</button>
+        </form>
+      </li>
+    {% endfor %}
+    <li>
+      <button class="saved-box saved-add" id="add-site"><span class="cover">{{ icon("plus") }}</span><span class="saved-name">Save website</span></button>
+    </li>
+  </ul>
+</section>
+
+<dialog id="site-window" aria-labelledby="site-window-title">
+  <form method="post" action="{{ url_for('saved.save') }}">
+    <h2 id="site-window-title">Save a website</h2>
+    <label class="form-label" for="site-url">Website address</label>
+    <input class="form-control" id="site-url" name="url" placeholder="youtube.com" maxlength="2048" required autocomplete="off" inputmode="url">
+    <label class="form-label" for="site-name">Name (you can leave this empty)</label>
+    <input class="form-control" id="site-name" name="name" placeholder="YouTube" maxlength="60" autocomplete="off">
+    <div class="window-buttons">
+      <button type="button" class="btn btn-outline-primary" id="site-cancel">Cancel</button>
+      <button class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</dialog>

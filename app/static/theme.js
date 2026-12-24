@@ -6,8 +6,8 @@ const page = document.documentElement; // the <html> tag. style.css looks at its
 page.dataset.bsTheme = localStorage.getItem("theme")
   || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 
-page.dataset.sidebar = localStorage.getItem("sidebar")
-  || (innerWidth >= 1200 ? "open" : "closed");
+// The menu is hidden until somebody opens it. On a phone it covers the page, so there it always starts hidden.
+page.dataset.menu = innerWidth >= 768 && localStorage.getItem("menu") === "open" ? "open" : "closed";
 
 // Images page: take away a picture that no longer exists on its website.
 // This listener is here, and not in media.js, because a picture can fail before media.js has loaded.

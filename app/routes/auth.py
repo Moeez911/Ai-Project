@@ -1,7 +1,7 @@
 """Register, log in and log out (Member C)."""
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
-from app.services import auth_service
+from app.services import auth_service, saved_service
 from app.utils.validators import validate_password, validate_username
 
 auth_bp = Blueprint("auth", __name__)
@@ -48,8 +48,11 @@ def _remember(user):
     The role is not stored. It is read from the database on every page, so a
     change of role works at once.
     """
+    visitor = session.get("visitor")
     session.clear()
     session["user_id"] = user.id
+    if visitor:  # they saved websites before logging in
+        saved_service.give_to_user(visitor, user.id)
 
 
 def _is_our_page(path):

@@ -7,6 +7,7 @@ from app.models import db
 from app.routes.admin import admin_bp
 from app.routes.api import api_bp
 from app.routes.auth import auth_bp
+from app.routes.saved import saved_bp
 from app.routes.search import search_bp
 from app.services import auth_service
 from app.utils.errors import register_error_handlers
@@ -39,7 +40,7 @@ def create_app(config=None):
         setup_logging()
 
     db.init_app(app)
-    for blueprint in (search_bp, auth_bp, admin_bp, api_bp):
+    for blueprint in (search_bp, saved_bp, auth_bp, admin_bp, api_bp):
         app.register_blueprint(blueprint)
     register_error_handlers(app)
     # The page at /apidocs/. Without "auth", flasgger writes broken JavaScript.
@@ -58,11 +59,10 @@ def create_app(config=None):
     @app.context_processor
     def share_sections():
         """Tell the templates which tabs there are and which one is open."""
-        sections = [section for section in SECTIONS if section[0] in app.view_functions]
         # On the home page the tab is in the address: /?tab=images
         wanted = f"search.{request.args['tab']}" if "tab" in request.args else request.endpoint
-        is_section = wanted in [name for name, _, _ in sections]
-        return {"sections": sections, "section": wanted if is_section else "search.results"}
+        is_section = wanted in [name for name, _, _ in SECTIONS]
+        return {"sections": SECTIONS, "section": wanted if is_section else "search.results"}
 
     app.add_template_filter(site_info, "site")
 
