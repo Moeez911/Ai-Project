@@ -115,22 +115,24 @@ def _score(matches, postings, term_ids):
     )
     # Only read pages that contain a query word, never the whole table.
     rows = (
-        db.session.query(Page.id, Page.word_count, Page.pagerank, Page.title)
+        db.session.query(Page.id, Page.word_count, Page.pagerank, Page.title, Page.url)
         .join(Posting, Posting.page_id == Page.id)
         .filter(Posting.term_id.in_(term_ids.values()))
         .distinct()
     )
     wanted = set(term_ids)
-    lengths, pagerank, titles = {}, {}, {}
-    for page_id, word_count, page_score, title in rows:
+    lengths, pagerank, titles, urls = {}, {}, {}, {}
+    for page_id, word_count, page_score, title, url in rows:
         if page_id in matches:
             lengths[page_id] = word_count
             pagerank[page_id] = page_score or 0.0
             titles[page_id] = ranking.title_share(wanted, tokenize(title))
+            urls[page_id] = url
 
     bm25 = ranking.bm25_scores(postings, lengths, total_pages, average_length)
     scores = ranking.blend(bm25, pagerank, Config.BM25_WEIGHT)
-    return ranking.add_title_bonus(scores, titles)
+    scores = ranking.add_title_bonus(scores, titles)
+    return ranking.hold_back_practice_sites(scores, urls)
 
 
 def _build_results(page_ids, scores, terms):

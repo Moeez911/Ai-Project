@@ -15,7 +15,7 @@ python scripts/crawl.py --pages 20
 
 The first makes 2 users and 30 sample pages. The second visits 20 real pages and builds the search index.
 
-For the demo, start clean: stop the app, delete `instance/search.db`, then run these. The big crawl takes about an hour and saves 4,000 pages.
+For the demo, start clean: stop the app, delete `instance/search.db`, then run these. The big crawl takes a bit more than an hour and saves 3,500 pages.
 
 ```
 python scripts/seed.py --users-only
@@ -80,6 +80,10 @@ It finds a video in three places: a video file on the page, a YouTube player ins
 
 It skips tiny pictures (smaller than 80 dots), because those are icons and buttons. It saves only the **address** of each picture, like writing down where a painting hangs. It never copies the painting.
 
+### 2c. `app/services/famous_sites.py`: the address book
+
+YouTube, Facebook and most other famous websites don't let small robots in. So we keep an **address book**, written by hand: the address, the name and one sentence. When you search for `youtube`, youtube.com comes up, even though our robot never opened it. If the robot does read one of these pages later, the real page wins.
+
 ### 3. `app/services/pagerank.py`: the popularity contest
 
 Every page starts with the same number of points. In each round, a page **shares its points between the pages it links to**. After some rounds the numbers stop changing. Pages with many links from popular pages end up with the most points.
@@ -124,7 +128,11 @@ start_in_background(current_app._get_current_object(), job_id)
 
 **Why does it stay inside the seed's folder?** Otherwise one link to Wikipedia would send it across the whole internet. From `https://docs.python.org/3/` it reads only pages under `/3/`.
 
-**Which sites do we crawl?** Simple English Wikipedia for general topics, Wikimedia Commons for videos, Books to Scrape and Quotes to Scrape (made for practice), the Python docs and the Node.js docs. The list is `DEFAULT_SEEDS` in `scripts/crawl.py`.
+**Which sites do we crawl?** Simple English Wikipedia for general topics, Wikimedia Commons for videos, Wikivoyage for travel, NASA for space, The Conversation and Global Voices for news, the US National Park Service and USGS for nature, MedlinePlus for health, and MDN, Python and Node.js for programming. Their `robots.txt` allows it. The list is `DEFAULT_SEEDS` in `scripts/crawl.py`. `SITE_LIMITS` stops one site from filling the crawl.
+
+**Why not crawl YouTube, Facebook or Amazon?** They don't want small robots, so we stay out and use the address book instead.
+
+**Why are pages in other languages skipped?** Our word cleaner knows only English. The page says its language in `<html lang="...">`.
 
 **How do you stop one topic from filling the whole crawl?** Every seed has its own to-do list, and the lists of one website take turns. So Pakistan, football and space each get a fair share.
 
