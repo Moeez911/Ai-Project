@@ -315,7 +315,7 @@ kbd { padding: 5px 9px; border-radius: 8px; background: var(--surface-2); color:
 .why-box .why-total { margin-top: 3px; padding-top: 6px; border-top: 1px solid var(--line); }
 .why-total dt, .why-total dd { font-weight: 650; }
 .closest { margin: var(--s5) 0 var(--s3); }
-.empty .filters { justify-content: flex-start; }
+.empty .filters { margin-bottom: 0; }
 
 /* Grey boxes while something is loading. */
 .placeholder-card { height: 150px; margin-bottom: var(--s3); background: var(--surface-2); box-shadow: none; }
@@ -329,6 +329,7 @@ kbd { padding: 5px 9px; border-radius: 8px; background: var(--surface-2); color:
 .suggestion { font-size: 1.15rem; }
 .suggestion a { font-weight: 600; }
 .empty p { margin: 0; }
+.empty > * + * { margin-top: var(--s3); }
 .note { padding: var(--s3) var(--s4); background: var(--butter); color: var(--butter-ink); box-shadow: none; }
 
 .result { position: relative; margin-bottom: var(--s3); padding: 18px var(--s5) 20px; }
