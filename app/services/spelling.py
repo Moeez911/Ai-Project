@@ -1,9 +1,8 @@
 """Spelling suggestions, the "Did you mean" line (Member C)."""
-import re
 from collections import Counter
 
 from app.models import Page, Posting, Term, db
-from app.services.text_processing import tokenize
+from app.services.text_processing import WORD_PIECE, tokenize
 
 MAX_DISTANCE = 2
 
@@ -34,7 +33,7 @@ def suggest(query):
 
     Only the wrong words are replaced, so quotes and OR stay where they were.
     """
-    fixed = re.sub(r"[A-Za-z0-9]+", lambda match: _fix_word(match.group()), query)
+    fixed = WORD_PIECE.sub(lambda match: _fix_word(match.group()), query)
     return fixed if fixed != query else None
 
 
@@ -86,6 +85,6 @@ def _whole_word(stem):
     )
     words = Counter()
     for title, content in pages:
-        words.update(re.findall(r"[a-z0-9]+", f"{title or ''} {content or ''}".lower()))
+        words.update(WORD_PIECE.findall(f"{title or ''} {content or ''}".lower()))
     matching = {word: count for word, count in words.items() if tokenize(word) == [stem]}
     return max(matching, key=matching.get) if matching else stem

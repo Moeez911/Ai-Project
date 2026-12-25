@@ -9,6 +9,7 @@ from app.routes.api import api_bp
 from app.routes.auth import auth_bp
 from app.routes.saved import saved_bp, saved_ids
 from app.routes.search import search_bp
+from app.routes.site_requests import site_requests_bp
 from app.services import auth_service
 from app.services.saved_service import group_by_folder
 from app.utils.errors import register_error_handlers
@@ -42,7 +43,7 @@ def create_app(config=None):
         setup_logging()
 
     db.init_app(app)
-    for blueprint in (search_bp, saved_bp, auth_bp, admin_bp, api_bp):
+    for blueprint in (search_bp, saved_bp, site_requests_bp, auth_bp, admin_bp, api_bp):
         app.register_blueprint(blueprint)
     register_error_handlers(app)
     # The page at /apidocs/. Without "auth", flasgger writes broken JavaScript.

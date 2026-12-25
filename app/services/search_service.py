@@ -1,53 +1,156 @@
 """Search (Member B)."""
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from app.config import Config
 from app.models import Page, Posting, Term, db
 from app.services import ranking, spelling
+from app.services.instant import find_instant
 from app.services.media_search import first_images
 from app.services.query_parser import can_relax, parse_query
-from app.services.text_processing import tokenize
+from app.services.quick_answer import find_quick_answer
+from app.services.synonyms import SYNONYM_WEIGHT, find_synonyms
+from app.services.text_processing import WORD_PIECE, tokenize
+from app.services.topics import TOPICS, host_of, topic_of
 
 SNIPPET_WORDS = 30
 SNIPPET_WORDS_BEFORE = 10
+MAX_SITE_FILTERS = 8
+MAX_CLOSEST = 5
 
 
-def search(query, page=1, per_page=10):
-    """Return a dict with results, total, suggestion, partial and took_ms."""
+def search(query, page=1, per_page=10, site=None, topic=None):
+    """Return a dict with everything the results page shows.
+
+    results, total, suggestion, partial and took_ms are always there. `site` (such as
+    nasa.gov) and `topic` (such as space) keep only the results from there.
+    """
     started = time.perf_counter()
     page, per_page = max(page, 1), max(per_page, 1)
 
-    groups = parse_query(query)
-    # dict.fromkeys removes repeated words but keeps their order.
-    terms = list(dict.fromkeys(term for group in groups for term in group.all_terms()))
-
-    term_ids = _load_term_ids(terms)
-    postings = _load_postings(term_ids)
-    matches = _find_matches(groups, postings, term_ids)
-    partial = False
-    if not matches and can_relax(query, groups):
-        # No page has every word, so show the pages that have the most of them.
-        matches = ranking.closest_matches(postings, len(terms))
-        partial = bool(matches)
-    scores = _score(matches, postings, term_ids)
-
-    # Best score first. Equal scores are ordered by page id, so pages never swap places.
-    ranked = sorted(scores, key=lambda page_id: (-scores[page_id], page_id))
+    found = _find(query)
+    wanted = [
+        page_id for page_id in found.ranked
+        if (not site or found.hosts[page_id] == site) and (not topic or topic_of(found.hosts[page_id]) == topic)
+    ]
     start = (page - 1) * per_page
-    results = _build_results(ranked[start:start + per_page], scores, set(terms))
+    shown = wanted[start:start + per_page]
 
     suggestion = None
-    if terms and (not matches or partial or len(term_ids) < len(terms)):
+    if found.terms and (not found.ranked or found.partial or found.unknown):
         suggestion = spelling.suggest(query)
+    closest, similar = _help(query, found, suggestion) if found.terms and not found.ranked else ([], [])
 
+    first_page = page == 1 and not site and not topic
+    exact = first_page and not found.partial and len(found.groups) == 1
     return {
-        "results": results,
-        "total": len(ranked),
+        "results": _build_results(shown, found),
+        "total": len(wanted),
         "suggestion": suggestion,
-        "partial": partial,
+        "partial": found.partial,
+        "quick": find_quick_answer(found.terms, shown[:5]) if exact else None,
+        "instant": find_instant(query) if first_page else None,
+        "filters": _count_filters(found),
+        "synonyms": _used_synonyms(found),
+        "closest": closest,
+        "similar": similar,
         "took_ms": round((time.perf_counter() - started) * 1000, 2),
     }
+
+
+def query_words(query):
+    """Return the words of a query as they were typed."""
+    return WORD_PIECE.findall(query or "")
+
+
+class _Found:
+    """What one search found: the pages, best first, and how that was decided."""
+
+    def __init__(self, query):
+        self.groups = parse_query(query)
+        # dict.fromkeys removes repeated words but keeps their order.
+        self.terms = list(dict.fromkeys(term for group in self.groups for term in group.all_terms()))
+        in_phrases = {term for group in self.groups for term in group.phrase_terms()}
+        # A word in "quotes" must be exactly that word.
+        self.typed = {stem: word for word in query_words(query) for stem in tokenize(word)}  # stem -> as typed
+        self.synonyms = {term: find_synonyms(term) for term in self.terms if term not in in_phrases}
+        self.partial = False
+        self.unknown = False  # True if a typed word is on no page at all
+        self.ranked = []      # page ids, best first
+        self.parts = {}       # page id -> the points, see ranking.score_parts
+        self.hosts = {}       # page id -> website
+        self.counts = {}      # word -> {page id: times}, for typed words and synonyms
+
+
+def _find(query):
+    """Do the search itself: match the pages, give points and sort."""
+    found = _Found(query)
+    everything = dict.fromkeys([*found.terms, *(word for words in found.synonyms.values() for word in words)])
+    term_ids = _load_term_ids(everything)
+    found.counts = _load_postings(term_ids)
+    postings = _add_synonyms(found)
+    found.unknown = any(term not in postings for term in found.terms)
+
+    matches = _find_matches(found.groups, postings, term_ids)
+    if not matches and can_relax(query, found.groups):
+        # No page has every word, so show the pages that have the most of them.
+        matches = ranking.closest_matches(postings, len(found.terms))
+        found.partial = bool(matches)
+    _score(found, matches, postings, term_ids)
+    return found
+
+
+def _add_synonyms(found):
+    """Return the postings of the typed words, where a word that means the same counts half."""
+    postings = {}
+    for term in found.terms:
+        pages = dict(found.counts.get(term, {}))
+        for other in found.synonyms.get(term, {}):
+            for page_id, times in found.counts.get(other, {}).items():
+                pages[page_id] = pages.get(page_id, 0) + SYNONYM_WEIGHT * times
+        if pages:
+            postings[term] = pages
+    return postings
+
+
+def _used_synonyms(found):
+    """Return the words we also searched for, but only those that are on some page."""
+    used = []
+    for term, others in found.synonyms.items():
+        also = [word for stem, word in others.items() if stem in found.counts]
+        if also:
+            used.append({"word": found.typed.get(term, term), "also": also})
+    return used
+
+
+def _count_filters(found):
+    """Count the results of each website and topic, for the filter buttons."""
+    hosts = Counter(found.hosts[page_id] for page_id in found.ranked)
+    topics = Counter()
+    for host, count in hosts.items():
+        if topic_of(host):
+            topics[topic_of(host)] += count
+    return {
+        "sites": [{"value": host, "label": host, "count": count} for host, count in hosts.most_common(MAX_SITE_FILTERS)],
+        "topics": [{"value": slug, "label": TOPICS[slug][0], "count": count} for slug, count in topics.most_common()],
+    }
+
+
+def _help(query, found, suggestion):
+    """Nothing was found: return the closest pages and some searches that do find something."""
+    similar = []
+    if suggestion and _find(suggestion).ranked:
+        similar.append(suggestion)
+    if len(found.terms) > 1:
+        similar += [found.typed[term] for term in found.terms if term in found.counts]
+    if not similar:
+        return [], []
+    # The corrected query first. If there is none, any page with one of the words.
+    other = _find(similar[0] if suggestion in similar else " OR ".join(similar))
+    closest = _build_results(other.ranked[:MAX_CLOSEST], other)
+    for result in closest:
+        del result["why"]
+    return closest, similar
 
 
 def _load_term_ids(terms):
@@ -103,11 +206,10 @@ def _pages_with_phrase(phrase, pages, term_ids):
     }
 
 
-def _score(matches, postings, term_ids):
-    """Return {page_id: final score} for the matching pages."""
+def _score(found, matches, postings, term_ids):
+    """Give every matching page its points and put the best first."""
     if not matches:
-        return {}
-
+        return
     total_pages, average_length = (
         db.session.query(db.func.count(Page.id), db.func.avg(Page.word_count))
         .filter(Page.word_count > 0)
@@ -120,36 +222,66 @@ def _score(matches, postings, term_ids):
         .filter(Posting.term_id.in_(term_ids.values()))
         .distinct()
     )
-    wanted = set(term_ids)
-    lengths, pagerank, titles, urls = {}, {}, {}, {}
+    wanted = set(postings)
+    lengths, pagerank, shares, urls = {}, {}, {}, {}
     for page_id, word_count, page_score, title, url in rows:
         if page_id in matches:
             lengths[page_id] = word_count
             pagerank[page_id] = page_score or 0.0
-            titles[page_id] = ranking.title_share(wanted, tokenize(title))
+            shares[page_id] = ranking.title_share(wanted, tokenize(title))
             urls[page_id] = url
+            found.hosts[page_id] = host_of(url)
 
     bm25 = ranking.bm25_scores(postings, lengths, total_pages, average_length)
-    scores = ranking.blend(bm25, pagerank, Config.BM25_WEIGHT)
-    scores = ranking.add_title_bonus(scores, titles)
-    return ranking.hold_back_practice_sites(scores, urls)
+    found.parts = ranking.score_parts(bm25, pagerank, shares, urls, Config.BM25_WEIGHT)
+    # Best score first. Equal scores are ordered by page id, so pages never swap places.
+    found.ranked = sorted(found.parts, key=lambda page_id: (-_total(found.parts[page_id]), page_id))
 
 
-def _build_results(page_ids, scores, terms):
+def _total(parts):
+    return round(parts["words"] + parts["popular"] + parts["title"], 10)
+
+
+def _build_results(page_ids, found):
     """Return the result dicts for one page of results, in ranked order."""
     pages = {page.id: page for page in db.session.query(Page).filter(Page.id.in_(page_ids))}
     thumbnails = first_images(page_ids)
+    terms = set(found.terms).union(*found.synonyms.values())
     return [
         {
             "page_id": page_id,
             "url": pages[page_id].url,
+            "host": found.hosts[page_id],
             "title": pages[page_id].title or pages[page_id].url,
-            "score": round(scores[page_id], 4),
+            "score": round(_total(found.parts[page_id]), 4),
             "thumbnail": thumbnails.get(page_id),
             "snippet": make_snippet(pages[page_id].content, terms),
+            "why": _explain(page_id, found),
         }
         for page_id in page_ids
     ]
+
+
+def _explain(page_id, found):
+    """Say which words are on the page and where its points come from."""
+    matched = []
+    for term in found.terms:
+        words = [(term, found.typed.get(term, term), None)]
+        words += [(other, word, found.typed.get(term, term)) for other, word in found.synonyms.get(term, {}).items()]
+        for stem, word, meaning_of in words:
+            count = found.counts.get(stem, {}).get(page_id)
+            if count:
+                matched.append({"word": word, "count": count, "meaning_of": meaning_of})
+    parts = found.parts[page_id]
+    return {
+        "matched": matched,
+        "parts": [
+            {"label": "Your words are on the page", "points": round(parts["words"], 4)},
+            {"label": "Other pages link to it", "points": round(parts["popular"], 4)},
+            {"label": "The title fits your search", "points": round(parts["title"], 4)},
+        ],
+        "held_back": parts["held_back"],
+    }
 
 
 def make_snippet(content, terms):
