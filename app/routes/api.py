@@ -31,7 +31,7 @@ def search_pages():
     parameters:
       - {name: q, in: query, type: string, required: true, description: What to search for}
       - {name: page, in: query, type: integer, default: 1}
-      - {name: site, in: query, type: string, description: "Only this website, such as www.nasa.gov"}
+      - {name: site, in: query, type: string, description: "Only this website, such as nasa.gov"}
       - {name: topic, in: query, type: string, description: "Only this topic, such as space"}
     responses:
       200: {description: "results, total, last_page, quick, instant, filters and more"}

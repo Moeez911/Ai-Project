@@ -69,9 +69,12 @@ def _images(typed):
         .join(Media.page)
         .filter(Media.kind == "image", db.func.lower(Media.caption).startswith(typed.lower(), autoescape=True))
         .order_by(db.func.length(Media.caption), Media.id)
-        .limit(MAX_IMAGES)
+        .limit(4 * MAX_IMAGES)
     )
-    return [_item("image", caption, page_url, picture) for picture, caption, page_url in rows]
+    best = {}  # the same picture can be on many pages
+    for picture, caption, page_url in rows:
+        best.setdefault(caption.lower(), _item("image", caption, page_url, picture))
+    return list(best.values())[:MAX_IMAGES]
 
 
 def _item(kind, title, url, image=None):

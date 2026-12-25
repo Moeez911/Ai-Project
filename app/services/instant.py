@@ -44,8 +44,8 @@ def find_instant(query):
 
 def _calculate(text):
     text = text.rstrip("= ").replace("×", "*").replace("÷", "/").removeprefix("what is ")
-    if re.fullmatch(r"[\d,.]*|\d+[-/]\d+([-/]\d+)?", text):
-        return None  # only a number, or something like 9/11, 24/7 or 2024-25
+    if re.fullmatch(r"[\d,.]*|9/11|24/7|(19|20)\d\d-\d+|\d+([-/])\d+\2\d+", text):
+        return None  # only a number, or something like 9/11, 24/7, 2024-25 or 25/12/2026
     try:
         pieces = _split(text)
         if len(pieces) < 2 or not any(piece[0].isdigit() or piece[0] == "." for piece in pieces):

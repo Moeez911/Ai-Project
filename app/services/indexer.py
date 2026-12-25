@@ -1,5 +1,6 @@
 """Inverted index (Member B)."""
 import logging
+import sys
 import threading
 import time
 from array import array
@@ -48,7 +49,14 @@ def index_page(title, content):
 def rebuild_index():
     """Rebuild the index and return the pages, terms and postings counts."""
     with _one_at_a_time:
-        return _rebuild()
+        # Python runs one thread at a time. Let the others have a turn 50 times more
+        # often than normal, so the website stays quick while we count words.
+        normal = sys.getswitchinterval()
+        sys.setswitchinterval(normal / 50)
+        try:
+            return _rebuild()
+        finally:
+            sys.setswitchinterval(normal)
 
 
 def _make_new_tables():

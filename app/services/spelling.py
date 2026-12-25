@@ -63,8 +63,12 @@ def _closest_term(stem):
     best = None
     for term, doc_freq in rows:
         distance = edit_distance(stem, term, limit)
+        swapped = sorted(term) == sorted(stem)
+        # Two changes can make a different word: "einstein" is not a wrong "epstein".
+        # Real mistakes with two changes are in longer words, and almost never at the start.
+        if distance == 2 and not swapped and (len(stem) < 6 or term[:2] != stem[:2]):
+            continue
         if distance <= limit:
-            swapped = sorted(term) == sorted(stem)
             candidate = (distance, not swapped, -doc_freq, term)
             best = min(best, candidate) if best else candidate
     return best[-1] if best else None
