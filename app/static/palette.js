@@ -196,7 +196,9 @@ paletteInput.addEventListener("keydown", (event) => {
 
 // On the home page the list is there from the start.
 if (!isWindow) {
+  paletteInput.focus({ preventScroll: true }); // at once, so fast fingers don't lose their first letters
   showCommands();
+  askServer(); // somebody may have typed before this file was loaded
   loadRecent();
 }
 

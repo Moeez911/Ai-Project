@@ -156,7 +156,7 @@ They pack the app with everything it needs, so it runs the same on any computer.
 
 ### 13. `tests/`: the checkers
 
-`test_auth.py`, `test_api.py`, `test_design.py`, `test_saved_sites.py`, `test_result_page.py`, `test_upgrade.py`, `test_highlight.py`, `test_spelling.py` and `test_web_pages.py` try the good and the bad cases. Run them with `pytest`.
+`test_auth.py`, `test_api.py`, `test_design.py`, `test_saved_sites.py`, `test_result_page.py`, `test_add_website_page.py`, `test_upgrade.py`, `test_highlight.py`, `test_spelling.py` and `test_web_pages.py` try the good and the bad cases. Run them with `pytest`.
 
 ### 14. `app/utils/upgrade.py`: the carpenter
 
