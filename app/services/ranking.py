@@ -71,26 +71,33 @@ def title_share(terms, title_terms):
     return len(terms) / len(words) if terms and terms <= words else 0.0
 
 
-def add_title_bonus(scores, shares):
-    """Lift the pages whose title is what was typed. Scores stay between 0 and 1."""
-    return {
-        page_id: (score + TITLE_BONUS * shares[page_id]) / (1 + TITLE_BONUS)
-        for page_id, score in scores.items()
-    }
-
-
 def hold_back_practice_sites(scores, urls):
     """Lower the pages of the practice bookshop, so real websites come first."""
     return {
-        page_id: score * PRACTICE_WEIGHT if urlsplit(urls[page_id]).netloc in PRACTICE_SITES else score
+        page_id: score * PRACTICE_WEIGHT if is_practice_site(urls[page_id]) else score
         for page_id, score in scores.items()
     }
 
 
-def blend(bm25, pagerank, bm25_weight):
-    """Return bm25_weight * BM25 + (1 - bm25_weight) * PageRank for each page."""
+def score_parts(bm25, pagerank, shares, urls, bm25_weight):
+    """Return {page_id: {"words", "popular", "title", "held_back"}}. The three points added up are the score.
+
+    First BM25 and PageRank are mixed (80% and 20%), then the title bonus is
+    added, and the sum is squeezed so that the best possible score is 1.
+    """
     bm25, pagerank = min_max(bm25), min_max(pagerank)
-    return {
-        page_id: bm25_weight * bm25[page_id] + (1 - bm25_weight) * pagerank[page_id]
-        for page_id in bm25
-    }
+    parts = {}
+    for page_id in bm25:
+        held_back = is_practice_site(urls[page_id])
+        size = (PRACTICE_WEIGHT if held_back else 1) / (1 + TITLE_BONUS)
+        parts[page_id] = {
+            "words": size * bm25_weight * bm25[page_id],
+            "popular": size * (1 - bm25_weight) * pagerank[page_id],
+            "title": size * TITLE_BONUS * shares[page_id],
+            "held_back": held_back,
+        }
+    return parts
+
+
+def is_practice_site(url):
+    return urlsplit(url).netloc in PRACTICE_SITES

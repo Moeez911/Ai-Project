@@ -26,7 +26,7 @@ python scripts/crawl.py
 
 ### 1. `app/models/`: the shelves
 
-A table is a shelf, and each file describes one shelf. There are 9:
+A table is a shelf, and each file describes one shelf. There are 10:
 
 | File | What is on the shelf |
 | --- | --- |
@@ -37,6 +37,7 @@ A table is a shelf, and each file describes one shelf. There are 9:
 | `query.py` | Each search somebody typed |
 | `media.py` | Each picture and video seen on a page: its address, the words about it, its size |
 | `media_posting.py` | The word list for pictures and videos |
+| `site_request.py` | Each website that somebody asked us to add, and if the admin said yes |
 | `term.py`, `posting.py` | The word list for Member B's index |
 
 A **foreign key** is a string tied between two shelves. `link.from_page_id` is tied to a page, so we always know where the arrow starts.
@@ -66,7 +67,7 @@ The main functions:
 | `resolve_links` | Joins the arrows at the end |
 | `create_job` | Checks the settings and saves a new job |
 | `run_crawl` | Runs a job, and marks it `done` or `failed` |
-| `start_in_background` | Runs a job on the side, so the website doesn't freeze |
+| `start_in_background` | Runs a job on the side, so the website doesn't freeze. At the end it updates the index |
 
 ### 2b. `app/services/media_parser.py`: the picture spotter
 
@@ -83,6 +84,20 @@ It skips tiny pictures (smaller than 80 dots), because those are icons and butto
 ### 2c. `app/services/famous_sites.py`: the address book
 
 YouTube, Facebook and most other famous websites don't let small robots in. So we keep an **address book**, written by hand: the address, the name and one sentence. When you search for `youtube`, youtube.com comes up, even though our robot never opened it. If the robot does read one of these pages later, the real page wins.
+
+### 2d. `app/services/site_request_service.py`: the suggestion box
+
+People write a website on a note and put it in the box. The admin reads the note and says yes or no. After a yes, the robot reads up to 50 pages, not more than 2 clicks away, and the word list is updated.
+
+### 2e. `app/services/safe_requests.py`: the guard
+
+Somebody could ask the robot to read `http://192.168.1.1/`, which is the router at home. That is private. So the guard looks at the number of every computer the robot talks to. If the number is private, the guard hangs up before the robot says a word. It looks at the real number and not at the name, because a public name can point to a private computer.
+
+To try the robot on a website on your own computer, write `ALLOW_LOCAL_SITES=true` in `.env`.
+
+### 2f. `app/services/crawl_plan.py` and `weekly.py`: the travel plan and the alarm clock
+
+`crawl_plan.py` is the list of topics and websites for the big trip. `weekly.py` is an alarm clock. While the website runs, it looks every 10 minutes if the last big trip is a week old. If it is, the robot goes again. If the computer was off that day, the trip starts soon after you turn the website on.
 
 ### 3. `app/services/pagerank.py`: the popularity contest
 
@@ -128,11 +143,11 @@ start_in_background(current_app._get_current_object(), job_id)
 
 **Why does it stay inside the seed's folder?** Otherwise one link to Wikipedia would send it across the whole internet. From `https://docs.python.org/3/` it reads only pages under `/3/`.
 
-**Which sites do we crawl?** Simple English Wikipedia for general topics, Wikimedia Commons for videos, Wikivoyage for travel, NASA for space, The Conversation and Global Voices for news, the US National Park Service and USGS for nature, MedlinePlus for health, and MDN, Python and Node.js for programming. Their `robots.txt` allows it. The list is `DEFAULT_SEEDS` in `scripts/crawl.py`. `SITE_LIMITS` stops one site from filling the crawl.
+**Which sites do we crawl?** Simple English Wikipedia for general topics, Wikimedia Commons for videos, Wikivoyage for travel, NASA for space, The Conversation and Global Voices for news, the US National Park Service and USGS for nature, MedlinePlus for health, MDN, Python and Node.js for programming, and Urdu Wikipedia for Urdu. Their `robots.txt` allows it. The list is `DEFAULT_SEEDS` in `app/services/crawl_plan.py`. `SITE_LIMITS` stops one site from filling the crawl.
 
 **Why not crawl YouTube, Facebook or Amazon?** They don't want small robots, so we stay out and use the address book instead.
 
-**Why are pages in other languages skipped?** Our word cleaner knows only English. The page says its language in `<html lang="...">`.
+**Why are pages in other languages skipped?** Our word cleaner knows only English and Urdu. The page says its language in `<html lang="...">`.
 
 **How do you stop one topic from filling the whole crawl?** Every seed has its own to-do list, and the lists of one website take turns. So Pakistan, football and space each get a fair share.
 

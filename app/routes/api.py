@@ -8,10 +8,17 @@ from app.services import history_service
 from app.services.crawler import create_job, start_in_background
 from app.services.indexer import rebuild_index
 from app.services.media_search import search_images, search_videos
+from app.services.quick_answer import get_preview
 from app.services.search_service import search
 from app.services.stats_service import get_jobs
+from app.services.suggest_service import get_suggestions
 from app.utils.decorators import admin_required, login_required
-from app.utils.validators import validate_crawl_settings, validate_page, validate_query
+from app.utils.pagination import count_pages
+from app.utils.validators import MAX_QUERY_LENGTH, validate_crawl_settings, validate_page, validate_query
+
+PER_PAGE = 10
+IMAGES_PER_PAGE = 24
+VIDEOS_PER_PAGE = 12
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -24,13 +31,17 @@ def search_pages():
     parameters:
       - {name: q, in: query, type: string, required: true, description: What to search for}
       - {name: page, in: query, type: integer, default: 1}
+      - {name: site, in: query, type: string, description: "Only this website, such as nasa.gov"}
+      - {name: topic, in: query, type: string, description: "Only this topic, such as space"}
     responses:
-      200: {description: "results, total, suggestion, partial and took_ms"}
+      200: {description: "results, total, last_page, quick, instant, filters and more"}
       400: {description: The query or the page number is wrong}
     """
     query, page = _read_search()
-    answer = search(query, page)
-    if page == 1:
+    site, topic = request.args.get("site"), request.args.get("topic")
+    answer = search(query, page, PER_PAGE, site, topic)
+    answer["last_page"] = count_pages(answer["total"], PER_PAGE)
+    if page == 1 and not site and not topic:
         history_service.save_search(query, answer["total"], g.user.id if g.user else None)
     return jsonify(answer)
 
@@ -44,10 +55,10 @@ def images():
       - {name: q, in: query, type: string, required: true, description: What to search for}
       - {name: page, in: query, type: integer, default: 1}
     responses:
-      200: {description: "results, total, suggestion, partial and took_ms"}
+      200: {description: "results, total, last_page, suggestion, partial and took_ms"}
       400: {description: The query or the page number is wrong}
     """
-    return jsonify(search_images(*_read_search()))
+    return _media_answer(search_images, IMAGES_PER_PAGE)
 
 
 @api_bp.get("/videos")
@@ -59,10 +70,47 @@ def videos():
       - {name: q, in: query, type: string, required: true, description: What to search for}
       - {name: page, in: query, type: integer, default: 1}
     responses:
-      200: {description: "results, total, suggestion, partial and took_ms"}
+      200: {description: "results, total, last_page, suggestion, partial and took_ms"}
       400: {description: The query or the page number is wrong}
     """
-    return jsonify(search_videos(*_read_search()))
+    return _media_answer(search_videos, VIDEOS_PER_PAGE)
+
+
+def _media_answer(search_media, per_page):
+    answer = search_media(*_read_search(), per_page)
+    answer["last_page"] = count_pages(answer["total"], per_page)
+    return jsonify(answer)
+
+
+@api_bp.get("/suggest")
+def suggest():
+    """Suggestions while somebody types
+    ---
+    tags: [Search]
+    parameters:
+      - {name: q, in: query, type: string, description: The letters typed so far}
+    responses:
+      200: {description: "suggestions with kind, title, url, image and host"}
+    """
+    # Not saved in the history, because this runs on every letter.
+    return jsonify(suggestions=get_suggestions(request.args.get("q", "")[:MAX_QUERY_LENGTH]))
+
+
+@api_bp.get("/preview/<int:page_id>")
+def preview(page_id):
+    """The start of a saved page
+    ---
+    tags: [Search]
+    parameters:
+      - {name: page_id, in: path, type: integer, required: true}
+    responses:
+      200: {description: "title, url, host, text, image and crawled_at"}
+      404: {description: There is no such page}
+    """
+    page = get_preview(page_id)
+    if page is None:
+        abort(404)
+    return jsonify(page)
 
 
 def _read_search():

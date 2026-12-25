@@ -17,13 +17,17 @@ from bs4 import BeautifulSoup
 
 from app.config import Config
 from app.models import CrawlJob, Link, Media, Page, db, utc_now
+from app.services.indexer import rebuild_index
 from app.services.media_parser import find_media
+from app.services.safe_requests import make_session
 
 logger = logging.getLogger(__name__)
 
 USER_AGENT = "MiniSearchBot/1.0"
 TIMEOUT_SECONDS = 10
 MAX_REDIRECTS = 5
+MAX_PAGE_BYTES = 10_000_000
+MAX_PAGE_SECONDS = 60
 MAX_URL_LENGTH = 2048
 SKIP_EXTENSIONS = (
     ".7z", ".avi", ".bmp", ".bz2", ".css", ".csv", ".doc", ".docx", ".epub", ".exe", ".gif",
@@ -36,10 +40,12 @@ SKIP_EXTENSIONS = (
 # one of them, because somebody chose it.
 WIKI_WORK_PAGES = re.compile(
     r"/wiki/(Special|Talk|User|Wikipedia|WP|Commons|Creator|File|Media|MediaWiki|Template|Help|Category|Portal|Draft"
-    r"|Module|Book|TimedText|[A-Za-z]+_talk):", re.IGNORECASE
+    r"|Module|Book|TimedText|[A-Za-z]+_talk"
+    # The same on Urdu Wikipedia: special, talk, user, project, file, template, help, category, module, portal.
+    r"|خاص|تبادلۂ_خیال[^:]*|صارف|منصوبہ|ویکیپیڈیا|فائل|سانچہ|معاونت|زمرہ|ماڈیول|باب):", re.IGNORECASE
 )
 # The name of the website at the end of every title. Without it the titles say more.
-SITE_NAME = re.compile(r" [-–—|] (?:[^-–—|]*Wikipedia[^-–—|]*|Wikimedia Commons|Books to Scrape - Sandbox)$")
+SITE_NAME = re.compile(r" [-–—|] (?:[^-–—|]*(?:Wikipedia|ویکیپیڈیا)[^-–—|]*|Wikimedia Commons|Books to Scrape - Sandbox)$")
 
 
 # ---------- URLs ----------
@@ -128,10 +134,10 @@ def parse_page(html, url, encoding=None):
     return title[:500], content.get_text(" ", strip=True), links, find_media(content, url)
 
 
-def is_english(html):
-    """Read <html lang="...">. Our word cleaner knows only English. No lang counts as English."""
+def is_known_language(html):
+    """Read <html lang="...">. Our word cleaner knows English and Urdu. No lang counts as English."""
     match = re.search(rb"<html\b[^>]*?\slang\s*=\s*[\"']?([a-zA-Z]+)", html[:5000])
-    return match is None or match[1].lower() == b"en"
+    return match is None or match[1].lower() in (b"en", b"ur")
 
 
 def main_address(html, url):
@@ -149,12 +155,24 @@ def main_address(html, url):
     return url
 
 
+def download(response):
+    """Read the page, but give up if it is far too big or far too slow. Return True if it worked."""
+    started, chunks, size = time.monotonic(), [], 0
+    for chunk in response.iter_content(64 * 1024):
+        chunks.append(chunk)
+        size += len(chunk)
+        if size > MAX_PAGE_BYTES or time.monotonic() - started > MAX_PAGE_SECONDS:
+            return False
+    response._content = b"".join(chunks)  # this is where response.content looks
+    return True
+
+
 class PoliteFetcher:
     """Downloads pages, but obeys robots.txt and waits between requests to one site."""
 
     def __init__(self, delay):
         self.delay = delay
-        self.session = requests.Session()
+        self.session = make_session()
         self.session.headers["User-Agent"] = USER_AGENT
         self.robots = {}      # site -> RobotFileParser
         self.site_delay = {}  # host -> seconds, when robots.txt asks for longer than ours
@@ -234,7 +252,9 @@ class PoliteFetcher:
                     if "text/html" not in response.headers.get("Content-Type", "").lower():
                         logger.info("Skipped, not HTML: %s", url)
                         return None
-                    response.content  # download the page before the connection closes
+                    if not download(response):
+                        logger.warning("Skipped, too big or too slow: %s", url)
+                        return None
                     return url, response
             except requests.RequestException as error:
                 logger.warning("Skipped, could not load %s: %s", url, error)
@@ -335,11 +355,13 @@ def create_job(seed_urls, max_pages=100, max_depth=3, delay_seconds=None, starte
 
 
 def start_in_background(app, job_id):
-    """Run a job in its own thread, so the web page that started it does not freeze."""
+    """Run a job in its own thread, so the website does not freeze. Then update the index."""
 
     def work():
         with app.app_context():
             run_crawl(job_id)
+            if db.session.get(CrawlJob, job_id).status == "done":
+                rebuild_index()
 
     thread = threading.Thread(target=work, daemon=True)
     thread.start()
@@ -422,8 +444,8 @@ def _crawl(job, site_limits):
         if fetched is None:
             continue
         final_url, response = fetched
-        if not is_english(response.content):
-            logger.info("Skipped, not in English: %s", final_url)
+        if not is_known_language(response.content):
+            logger.info("Skipped, not in English or Urdu: %s", final_url)
             continue
         main_url = scope.prefer_https(main_address(response.content, final_url))
         if scope.contains(main_url):

@@ -13,7 +13,10 @@ class Group:
     phrases: list = field(default_factory=list)  # each phrase is [(term, offset), ...]
 
     def all_terms(self):
-        return self.terms + [term for phrase in self.phrases for term, _ in phrase]
+        return self.terms + self.phrase_terms()
+
+    def phrase_terms(self):
+        return [term for phrase in self.phrases for term, _ in phrase]
 
 
 def parse_query(query):

@@ -34,7 +34,7 @@ Open http://localhost:5000. You should see the search page. `seed.py` adds 30 sa
 
 ## Crawl real websites
 
-Log in as `admin`, open **Admin**, paste a seed URL such as `https://quotes.toscrape.com/`, and click **Start crawl**. When the job says `done`, click **Re-index**. Only then can the new pages be found.
+Log in as `admin`, open **Admin**, paste a seed URL such as `https://quotes.toscrape.com/`, and click **Start crawl**. When the job says `done`, the new pages can be found a moment later.
 
 For the full crawl of 3,500 pages, which takes a bit more than an hour:
 
@@ -43,11 +43,15 @@ python scripts/seed.py --users-only
 python scripts/crawl.py
 ```
 
-It reads Simple English Wikipedia, videos on Wikimedia Commons, Wikivoyage, NASA, The Conversation, Global Voices, the US National Park Service, USGS, MedlinePlus, MDN, and the Python and Node.js docs. To add a topic, write its Wikipedia name in `WIKI_TOPICS` in `scripts/crawl.py`. To add a website, put its address in `DEFAULT_SEEDS` there.
+It reads Simple English Wikipedia, videos on Wikimedia Commons, Wikivoyage, NASA, The Conversation, Global Voices, the US National Park Service, USGS, MedlinePlus, MDN, the Python and Node.js docs, and Urdu Wikipedia. To add a topic, write its Wikipedia name in `WIKI_TOPICS` in `app/services/crawl_plan.py`. To add a website, put its address in `DEFAULT_SEEDS` there.
 
 It also adds about 80 famous websites, such as YouTube and Daraz, from the list in `app/services/famous_sites.py`. Those are not crawled: we save only the address and one sentence written by hand.
 
 **Already have an older copy?** Keep your database. Run `git pull`, then `pip install -r requirements.txt`, then `python scripts/crawl.py`. The new tables are added by themselves, pages you already have are updated, and your users stay. The new pages, pictures and videos can be found when it prints `Index built`.
+
+The full crawl starts again by itself when the last one is a week old. The website must be running for that. Write `WEEKLY_CRAWL=false` in `.env` to turn it off.
+
+Anybody who is logged in can ask for a website at **Add a website**. After an admin says yes, up to 50 of its pages are read and can be searched.
 
 The search engine knows only the pages it has crawled. It cannot find everything that Google can.
 
@@ -57,7 +61,9 @@ The full list, with a button to try each call, is at http://localhost:5000/apido
 
 | Method and path | Who | Returns |
 | --- | --- | --- |
-| `GET /api/search?q=&page=` | anyone | search results |
+| `GET /api/search?q=&page=&site=&topic=` | anyone | search results |
+| `GET /api/suggest?q=` | anyone | suggestions for the letters typed so far |
+| `GET /api/preview/<page id>` | anyone | the start of a saved page |
 | `GET /api/images?q=&page=` | anyone | pictures |
 | `GET /api/videos?q=&page=` | anyone | videos |
 | `GET /api/history` | logged in | your last 50 searches |

@@ -13,6 +13,8 @@ from app.utils.validators import validate_page, validate_query
 PER_PAGE = 10
 IMAGES_PER_PAGE = 24
 VIDEOS_PER_PAGE = 12
+IMAGES_ON_ALL = 8
+VIDEOS_ON_ALL = 4
 
 search_bp = Blueprint("search", __name__)
 
@@ -32,8 +34,10 @@ def results():
     except ValueError as error:
         return render_template("home.html", query=typed, error=error), 400
 
-    answer = search(query, page, PER_PAGE)
-    if page == 1:  # turning to page 2 is not a new search
+    site, topic = request.args.get("site") or None, request.args.get("topic") or None
+    answer = search(query, page, PER_PAGE, site, topic)
+    first_page = page == 1 and not site and not topic
+    if first_page:  # turning to page 2 or using a filter is not a new search
         history_service.save_search(query, answer["total"], g.user.id if g.user else None)
 
     last_page = count_pages(answer["total"], PER_PAGE)
@@ -45,8 +49,17 @@ def results():
         page=page,
         last_page=last_page,
         buttons=page_buttons(page, last_page),
+        site=site,
+        topic=topic,
+        images=_exact(search_images(query, 1, IMAGES_ON_ALL)) if first_page else [],
+        videos=_exact(search_videos(query, 1, VIDEOS_ON_ALL)) if first_page else [],
         panel=related_service.get_panel(query, answer["results"]),
     )
+
+
+def _exact(answer):
+    """On the All page, show pictures and videos only if they have all the words."""
+    return [] if answer["partial"] else answer["results"]
 
 
 @search_bp.get("/images")

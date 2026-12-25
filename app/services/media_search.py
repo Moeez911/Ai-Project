@@ -10,6 +10,7 @@ from app.models import Media, MediaPosting, Page, db
 from app.services import ranking, spelling
 from app.services.media_parser import picture_key, words_in_file_name
 from app.services.query_parser import can_relax, has_phrase, parse_query
+from app.services.synonyms import SYNONYM_WEIGHT, find_synonyms
 from app.services.text_processing import tokenize
 
 CAPTION_WEIGHT = 2  # the caption is about this picture, the page title only about the page
@@ -53,8 +54,11 @@ def _search(kind, query, page, per_page, make_result):
     groups = parse_query(query)
     terms = list(dict.fromkeys(term for group in groups for term in group.all_terms()))
 
-    postings = _load_postings(kind, terms)
-    rows = _load_rows(kind, terms)
+    in_phrases = {term for group in groups for term in group.phrase_terms()}
+    synonyms = {term: list(find_synonyms(term)) for term in terms if term not in in_phrases}
+    everything = [*terms, *(other for others in synonyms.values() for other in others)]
+    postings = _add_synonyms(_load_postings(kind, everything), terms, synonyms)
+    rows = _load_rows(kind, everything)
     matches = _find_matches(groups, postings, rows)
     partial = False
     if not matches and can_relax(query, groups):
@@ -85,6 +89,19 @@ def _load_postings(kind, terms):
     )
     for term, media_id, term_freq in rows:
         postings[term][media_id] = term_freq
+    return postings
+
+
+def _add_synonyms(counts, terms, synonyms):
+    """Let "car" find pictures of an "automobile" too, for half the points."""
+    postings = {}
+    for term in terms:
+        found = dict(counts.get(term, {}))
+        for other in synonyms.get(term, []):
+            for media_id, times in counts.get(other, {}).items():
+                found[media_id] = found.get(media_id, 0) + SYNONYM_WEIGHT * times
+        if found:
+            postings[term] = found
     return postings
 
 
