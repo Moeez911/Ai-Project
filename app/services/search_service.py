@@ -36,20 +36,21 @@ def search(query, page=1, per_page=10, site=None, topic=None):
     start = (page - 1) * per_page
     shown = wanted[start:start + per_page]
 
+    first_page = page == 1 and not site and not topic
+    instant = find_instant(query) if first_page else None
     suggestion = None
-    if found.terms and (not found.ranked or found.partial or found.unknown):
+    if found.terms and not instant and (not found.ranked or found.partial or found.unknown):
         suggestion = spelling.suggest(query)
     closest, similar = _help(query, found, suggestion) if found.terms and not found.ranked else ([], [])
 
-    first_page = page == 1 and not site and not topic
     exact = first_page and not found.partial and len(found.groups) == 1
     return {
         "results": _build_results(shown, found),
         "total": len(wanted),
         "suggestion": suggestion,
         "partial": found.partial,
-        "quick": find_quick_answer(found.terms, shown[:5]) if exact else None,
-        "instant": find_instant(query) if first_page else None,
+        "quick": find_quick_answer([page_id for page_id in shown[:5] if found.shares[page_id] == 1]) if exact else None,
+        "instant": instant,
         "filters": _count_filters(found),
         "synonyms": _used_synonyms(found),
         "closest": closest,
@@ -78,8 +79,15 @@ class _Found:
         self.unknown = False  # True if a typed word is on no page at all
         self.ranked = []      # page ids, best first
         self.parts = {}       # page id -> the points, see ranking.score_parts
+        self.shares = {}      # page id -> how much of the title was typed, 0 to 1
         self.hosts = {}       # page id -> website
         self.counts = {}      # word -> {page id: times}, for typed words and synonyms
+
+
+    def title_words(self, title):
+        """Return the words of a title. For the query "car", the title "Automobile" counts as "car"."""
+        meaning = {other: term for term, others in self.synonyms.items() for other in others}
+        return [stem if stem in self.terms else meaning.get(stem, stem) for stem in tokenize(title)]
 
 
 def _find(query):
@@ -223,17 +231,17 @@ def _score(found, matches, postings, term_ids):
         .distinct()
     )
     wanted = set(postings)
-    lengths, pagerank, shares, urls = {}, {}, {}, {}
+    lengths, pagerank, urls = {}, {}, {}
     for page_id, word_count, page_score, title, url in rows:
         if page_id in matches:
             lengths[page_id] = word_count
             pagerank[page_id] = page_score or 0.0
-            shares[page_id] = ranking.title_share(wanted, tokenize(title))
+            found.shares[page_id] = ranking.title_share(wanted, found.title_words(title))
             urls[page_id] = url
             found.hosts[page_id] = host_of(url)
 
     bm25 = ranking.bm25_scores(postings, lengths, total_pages, average_length)
-    found.parts = ranking.score_parts(bm25, pagerank, shares, urls, Config.BM25_WEIGHT)
+    found.parts = ranking.score_parts(bm25, pagerank, found.shares, urls, Config.BM25_WEIGHT)
     # Best score first. Equal scores are ordered by page id, so pages never swap places.
     found.ranked = sorted(found.parts, key=lambda page_id: (-_total(found.parts[page_id]), page_id))
 

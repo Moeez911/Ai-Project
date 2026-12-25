@@ -29,13 +29,15 @@ It is like washing vegetables before cooking.
 
 It also remembers each word's seat number (its **position**). In "Python is fun", python is in seat 0 and fun is in seat 2.
 
+It knows Urdu too. The same Urdu letter can be typed in two ways, so it turns both into one, and it throws away boring Urdu words like "کا" and "ہے". It does not cut Urdu words down to a root.
+
 ### 2. `app/services/indexer.py`: the back of the book
 
 A big book has a list at the back: "Cats: pages 4, 9". You look there instead of reading the whole book. This file makes that list for all the pages. It is called an **inverted index**.
 
 For every word it writes down which pages have it, how many times, and in which seats. A word in the title counts twice, because titles are important. It makes a second, smaller list for the pictures and videos.
 
-It builds the whole list in memory first and saves it in one go, because saving one line at a time is slow. If something breaks halfway, the old list stays safe.
+While it writes the new list, people keep using the old one. When the new list is ready, it swaps the two in about a second. If something breaks halfway, the old list stays safe.
 
 ### 3. `app/services/ranking.py`: the points judge
 
@@ -78,9 +80,21 @@ If you type several plain words and **no page has them all**, the boss shows the
 
 It works like the boss, but for pictures and videos. The words of a picture are its caption (counts twice), its file name and the title of its page. BM25 gives the points here too. If one picture is on five pages, you see it once.
 
+### 5c. The new helpers
+
+| File | What it does |
+| --- | --- |
+| `suggest_service.py` | Guesses while you type: "you" shows YouTube. It looks at website names, page titles and picture captions |
+| `quick_answer.py` | The box on top. If a Wikipedia or MedlinePlus page is called exactly what you typed, it finds the sentence "X is a ..." in it |
+| `synonyms.py` | A list, written by hand, of words that mean the same. "car" finds "automobile" too, but for half the points |
+| `instant.py` | Works out sums (`15*3`) and units (`5 km in miles`). It reads the sum piece by piece. It never runs what people type as code |
+| `topics.py` | Says which website belongs to which topic, for the filter buttons |
+
+**"Why this result?"** shows the points from the judge: for your words, for the popularity and for the title. Together they are the score.
+
 ### 6. `app/models/page.py`, `term.py`, `posting.py`: the boxes
 
-These are three of the nine database tables: the pages, the words, and which word is on which page. They are Member A's job in the plan, but search cannot run without them, so they were made here from the team guide. Member A made the other four.
+These are three of the ten database tables: the pages, the words, and which word is on which page. They are Member A's job in the plan, but search cannot run without them, so they were made here from the team guide. Member A made the others.
 
 ### 7. `tests/`: the checkers
 
@@ -91,7 +105,7 @@ These are three of the nine database tables: the pages, the words, and which wor
 Think of a restaurant. Member A buys the food, Member B cooks it, and Member C serves it.
 
 ```
-Admin clicks Start crawl (C) -> crawler saves pages (A) -> admin clicks Re-index (C)
+Admin clicks Start crawl (C) -> crawler saves pages (A) -> the crawl ends or admin clicks Re-index (C)
 -> indexer makes the word list (B) -> PageRank gives popularity points (A)
 
 Someone types a search (C) -> search() finds and ranks the pages (B)
@@ -121,8 +135,10 @@ Someone types a search (C) -> search() finds and ranks the pages (B)
 
 **How do I add a stop word?** Add it to `STOP_WORDS` in `text_processing.py`, then rebuild the index.
 
-**Why can't I find a page I just crawled?** Crawling only saves the page. It gets into the word list when you click Re-index.
+**Why can't I find a page I just crawled?** Crawling only saves the page. It gets into the word list at the end of the crawl, or when you click Re-index.
 
-**Why is a search slow while the index is being rebuilt?** SQLite lets one writer in at a time. Each search is saved in the history, so it waits until the rebuild has finished saving.
+**Can people search while the index is being rebuilt?** Yes. SQLite runs in **WAL** mode: new things are written in a second file first, so readers never wait. The swap at the end can hold up a search for about a second, because each search is also saved in the history.
 
-**What can't it do?** It only understands the letters a to z and numbers, so `C++` disappears and `café` becomes `caf`. Brackets in a search are ignored.
+**Why not use `eval` for the sums?** `eval` runs any Python code. Somebody could type code that deletes our files.
+
+**What can't it do?** It only understands English, Urdu and numbers, so `C++` disappears. It knows only the synonyms on our list. Brackets in a search are ignored.
