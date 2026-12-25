@@ -2,7 +2,14 @@
 {% from "_macros.html" import icon %}
 {% block title %}History - Mini Search Engine{% endblock %}
 {% block content %}
-<h1>Your last searches</h1>
+<div class="page-head">
+  <h1>Your last searches</h1>
+  {% if searches %}
+    <form method="post" action="{{ url_for('auth.clear_history') }}" data-confirm="Click again to delete them all">
+      <button class="btn btn-outline-primary">Clear history</button>
+    </form>
+  {% endif %}
+</div>
 {% if searches %}
   <ul class="surface history">
     {% for search in searches %}

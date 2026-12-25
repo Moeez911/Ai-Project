@@ -15,6 +15,13 @@
   {%- elif name == "logout" %}<path d="M10 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3M15 8l4 4-4 4M19 12H9"/>
   {%- elif name == "sidebar" %}<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9 4v16"/>
   {%- elif name == "play" %}<path class="fill" d="M8 5.5v13l11-6.5z"/>
+  {%- elif name == "star" %}<path d="m12 4 2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.6 9z"/>
+  {%- elif name == "eye" %}<path d="M3 12s3.3-6 9-6 9 6 9 6-3.3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/>
+  {%- elif name == "microphone" %}<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 12a6.5 6.5 0 0 0 13 0M12 18.5V21"/>
+  {%- elif name == "edit" %}<path d="M5 19h3L19 8l-3-3L5 16zM14 7l3 3"/>
+  {%- elif name == "left" %}<path d="m14 6-6 6 6 6"/>
+  {%- elif name == "right" %}<path d="m10 6 6 6-6 6"/>
+  {%- elif name == "globe" %}<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/>
   {%- elif name == "close" %}<path d="m6 6 12 12M18 6 6 18"/>
   {%- endif %}
 </svg>
@@ -32,4 +39,106 @@
 {# The website's own icon. Its first letter shows until the icon loads, or if there is none. #}
 {% macro favicon(site) %}
 <span class="favicon tint-{{ site.tint }}" aria-hidden="true">{{ site.letter }}<img src="{{ site.icon }}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
+{% endmacro %}
+
+{# One web page in the results. Also used for the closest pages when nothing was found. #}
+{% macro result_card(result, query, highlight, saved_id) %}
+{% set web = result.url|site %}
+<article class="surface result" data-card>
+  <div class="result-site">
+    {{ favicon(web) }}
+    <span class="site-name">{{ web.name }}</span>
+    <span class="site-path">{{ web.path }}</span>
+    <span class="score" title="How well this page matches, from 0 to 1">{{ "%.4f"|format(result.score) }}</span>
+  </div>
+  <div class="result-body">
+    <div>
+      <h2 dir="auto"><a class="stretched-link" href="{{ result.url }}">{{ highlight(result.title, query) }}</a></h2>
+      <p dir="auto">{{ highlight(result.snippet, query) }}</p>
+    </div>
+    {% if result.thumbnail %}<img class="thumbnail" src="{{ result.thumbnail }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+  </div>
+  <div class="result-actions">
+    {# A normal form. results.js sends it without leaving the page. #}
+    <form method="post" action="{{ url_for('saved.save') }}" data-save {% if saved_id %}data-saved-id="{{ saved_id }}"{% endif %}>
+      <input type="hidden" name="url" value="{{ result.url }}">
+      <input type="hidden" name="name" value="{{ result.title[:60] }}">
+      <button class="small-button" aria-pressed="{{ 'true' if saved_id else 'false' }}">{{ icon("star") }}<span>{{ "Saved" if saved_id else "Save" }}</span></button>
+    </form>
+    <button class="small-button" data-preview="{{ url_for('api.preview', page_id=result.page_id) }}" data-page="{{ result.url }}">{{ icon("eye") }}<span>Preview</span></button>
+    {% if result.why %}{{ why(result) }}{% endif %}
+  </div>
+</article>
+{% endmacro %}
+
+{# <details> opens and closes without any JavaScript. #}
+{% macro why(result) %}
+<details class="why">
+  <summary class="small-button">Why this result?</summary>
+  <div class="why-box">
+    {% if result.why.matched %}
+      <p>
+        {% for match in result.why.matched %}
+          <strong dir="auto">{{ match.word }}</strong> is on the page {{ match.count }} time{{ "" if match.count == 1 else "s" }}{% if match.meaning_of %} (it means the same as {{ match.meaning_of }}){% endif %}{{ "." if loop.last else "," }}
+        {% endfor %}
+      </p>
+    {% endif %}
+    <dl>
+      {% for part in result.why.parts %}
+        <div><dt>{{ part.label }}</dt><dd>{{ "%+.4f"|format(part.points) }}</dd></div>
+      {% endfor %}
+      <div class="why-total"><dt>Score</dt><dd>{{ "%.4f"|format(result.score) }}</dd></div>
+    </dl>
+    {% if result.why.held_back %}<p>This is a practice website, so it loses most of its points.</p>{% endif %}
+  </div>
+</details>
+{% endmacro %}
+
+{# One picture. media.js opens it in the side panel. Without JavaScript the link opens the page. #}
+{% macro image_tile(image) %}
+{% set web = image.page_url|site %}
+<figure class="surface tile" data-card data-image="{{ image.image_url }}" data-page="{{ image.page_url }}">
+  <img src="{{ image.image_url }}" alt="{{ image.alt }}" loading="lazy" referrerpolicy="no-referrer">
+  <figcaption>
+    <a class="stretched-link" dir="auto" href="{{ image.page_url }}">{{ image.alt or image.page_title }}</a>
+    <span class="tile-site">{{ favicon(web) }}<span>{{ web.name }}</span></span>
+  </figcaption>
+</figure>
+{% endmacro %}
+
+{# One video. YouTube and others play in a frame (data-embed), a video file in a normal player (data-file). #}
+{% macro video_tile(video) %}
+{% set web = video.page_url|site %}
+<figure class="surface tile" data-card data-page="{{ video.page_url }}"
+        {% if video.embed_url %}data-embed="{{ video.embed_url }}"{% elif video.provider == "File" %}data-file="{{ video.video_url }}"{% endif %}>
+  <div class="video-picture tint-{{ web.tint }}">
+    {% if video.thumbnail_url %}<img src="{{ video.thumbnail_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+    <span class="play">{{ icon("play") }}</span>
+    <span class="provider">{{ video.provider }}</span>
+  </div>
+  <figcaption>
+    <a class="stretched-link" dir="auto" href="{{ video.video_url }}">{{ video.title or video.page_title }}</a>
+    <span class="tile-site">{{ favicon(web) }}<span>{{ web.name }}</span></span>
+  </figcaption>
+</figure>
+{% endmacro %}
+
+{# One saved website. app.js shows the X and the pencil when you point at it. #}
+{% macro saved_box(saved) %}
+{% set web = saved.url|site %}
+<li class="saved-site" data-id="{{ saved.id }}" data-name="{{ saved.name }}" data-folder="{{ saved.folder or '' }}">
+  <a class="saved-box" href="{{ saved.url }}" title="{{ saved.url }}">
+    {{ cover(web) }}
+    <span class="saved-name" dir="auto">{{ saved.name }}</span>
+  </a>
+  <button class="saved-edit" data-change="{{ url_for('saved.change', site_id=saved.id) }}" aria-label="Change {{ saved.name }}" title="Change">{{ icon("edit") }}</button>
+  <form method="post" action="{{ url_for('saved.remove', site_id=saved.id) }}">
+    <button class="saved-remove" aria-label="Remove {{ saved.name }}" title="Remove">{{ icon("close") }}</button>
+  </form>
+</li>
+{% endmacro %}
+
+{# theme.js tries the big icon, then the small one. If both fail, the letter stays. #}
+{% macro cover(web) %}
+<span class="cover tint-{{ web.tint }}" aria-hidden="true">{{ web.letter }}<img src="{{ web.big_icon }}" data-next="{{ web.icon }}" alt="" draggable="false" referrerpolicy="no-referrer"></span>
 {% endmacro %}

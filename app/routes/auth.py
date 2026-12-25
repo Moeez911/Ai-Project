@@ -1,7 +1,8 @@
 """Register, log in and log out (Member C)."""
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
 
-from app.services import auth_service, saved_service
+from app.services import auth_service, history_service, saved_service
+from app.utils.decorators import login_required
 from app.utils.validators import validate_password, validate_username
 
 auth_bp = Blueprint("auth", __name__)
@@ -40,6 +41,14 @@ def logout():
     session.clear()
     flash("You are logged out", "success")
     return redirect(url_for("search.home"))
+
+
+@auth_bp.post("/history/clear")
+@login_required
+def clear_history():
+    history_service.clear_history(g.user.id)
+    flash("Your search history is empty now", "success")
+    return redirect(url_for("search.history"))
 
 
 def _remember(user):

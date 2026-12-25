@@ -9,12 +9,8 @@
 {% if answer.partial and answer.results %}
   <p class="surface note">Nothing has all your words. These results have some of them.</p>
 {% endif %}
-{% if not answer.results %}
-  <div class="surface empty">
-    {% if answer.total %}
-      <p>There are only {{ last_page }} pages of results. <a href="{{ url_for(section, q=query) }}">Go to page 1</a></p>
-    {% else %}
-      <p>Nothing matches this search. Try fewer words, or put OR between them.</p>
-    {% endif %}
-  </div>
+{% if answer.synonyms %}
+  <p class="summary">Also searched:
+    {% for item in answer.synonyms %}{{ item.also|join(", ") }}{{ ", " if not loop.last }}{% endfor %}
+  </p>
 {% endif %}

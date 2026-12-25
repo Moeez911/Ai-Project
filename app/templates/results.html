@@ -1,32 +1,33 @@
 {% extends "base.html" %}
-{% from "_macros.html" import favicon %}
+{% from "_macros.html" import result_card, image_tile, video_tile %}
 {% block title %}{{ query }} - Mini Search Engine{% endblock %}
 {% block content %}
 <h1 class="visually-hidden">Search results</h1>
 {% include "_tabs.html" %}
-<div class="columns">
+{% include "_filters.html" %}
+{% set saved = saved_ids() %}
+<div class="columns" {% if page == 1 %}data-remember="{{ query }}"{% endif %}>
   <div>
     {% include "_summary.html" %}
+    {% include "_answers.html" %}
     {% for result in answer.results %}
-      {% set site = result.url|site %}
-      <article class="surface result">
-        <div class="result-site">
-          {{ favicon(site) }}
-          <span class="site-name">{{ site.name }}</span>
-          <span class="site-path">{{ site.path }}</span>
-          <span class="score" title="How well this page matches, from 0 to 1">{{ "%.4f"|format(result.score) }}</span>
-        </div>
-        <div class="result-body">
-          <div>
-            <h2><a class="stretched-link" href="{{ result.url }}">{{ highlight(result.title, query) }}</a></h2>
-            <p>{{ highlight(result.snippet, query) }}</p>
-          </div>
-          {% if result.thumbnail %}<img class="thumbnail" src="{{ result.thumbnail }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
-        </div>
-      </article>
+      {{ result_card(result, query, highlight, saved.get(result.url)) }}
+      {# The pictures and videos come after the third result, so the best pages stay on top. #}
+      {% if loop.index == 3 or (loop.last and loop.index < 3) %}{% include "_media_rows.html" %}{% endif %}
+    {% else %}
+      {% include "_nothing_found.html" %}
+      {% include "_media_rows.html" %}
     {% endfor %}
-    {% include "_pagination.html" %}
   </div>
   {% include "_panel.html" %}
+  <div class="more">
+    <div data-more></div>
+    {% include "_pagination.html" %}
+  </div>
 </div>
+{% include "_viewer.html" %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='media.js') }}"></script>
+<script src="{{ url_for('static', filename='results.js') }}"></script>
 {% endblock %}

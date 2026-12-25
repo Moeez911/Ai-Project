@@ -1,0 +1,13 @@
+{# A row of pictures and a row of videos between the web results. #}
+{% if images %}
+  <section class="media-row" aria-label="Images">
+    <h2><a href="{{ url_for('search.images', q=query) }}">Images<small>See all</small></a></h2>
+    <div class="row-tiles">{% for image in images %}{{ image_tile(image) }}{% endfor %}</div>
+  </section>
+{% endif %}
+{% if videos %}
+  <section class="media-row" aria-label="Videos">
+    <h2><a href="{{ url_for('search.videos', q=query) }}">Videos<small>See all</small></a></h2>
+    <div class="row-tiles row-wide">{% for video in videos %}{{ video_tile(video) }}{% endfor %}</div>
+  </section>
+{% endif %}
