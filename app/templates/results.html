@@ -8,8 +8,8 @@
 {% set saved = saved_ids() %}
 <div class="columns" {% if page == 1 %}data-remember="{{ query }}"{% endif %}>
   <div>
-    {% include "_summary.html" %}
     {% include "_answers.html" %}
+    {% include "_summary.html" %}
     {% for result in answer.results %}
       {{ result_card(result, query, highlight, saved.get(result.url)) }}
       {# The pictures and videos come after the third result, so the best pages stay on top. #}
@@ -19,7 +19,8 @@
       {% include "_media_rows.html" %}
     {% endfor %}
   </div>
-  {% include "_panel.html" %}
+  {# "5 km in miles" is a sum, not a topic, so related searches make no sense there. #}
+  {% if not answer.instant %}{% include "_panel.html" %}{% endif %}
   <div class="more">
     <div data-more></div>
     {% include "_pagination.html" %}

@@ -329,7 +329,8 @@ kbd { padding: 5px 9px; border-radius: 8px; background: var(--surface-2); color:
 .suggestion { font-size: 1.15rem; }
 .suggestion a { font-weight: 600; }
 .empty p { margin: 0; }
-.empty > * + * { margin-top: var(--s3); }
+.empty { display: grid; gap: var(--s3); justify-items: start; }
+.empty h2 { margin: 0; }
 .note { padding: var(--s3) var(--s4); background: var(--butter); color: var(--butter-ink); box-shadow: none; }
 
 .result { position: relative; margin-bottom: var(--s3); padding: 18px var(--s5) 20px; }

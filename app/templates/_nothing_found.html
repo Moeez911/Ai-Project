@@ -8,9 +8,11 @@
       <h2>Nothing matches <span dir="auto">{{ query }}</span></h2>
       <p>Try fewer words, or put OR between them.</p>
       {% if site or topic %}<p><a href="{{ url_for('search.results', q=query) }}">Search again without the filters</a></p>{% endif %}
-      {% if answer.similar %}
+      {# "Did you mean" already shows the suggestion. #}
+      {% set similar = answer.similar|default([], true)|reject("equalto", answer.suggestion)|list %}
+      {% if similar %}
         <p>Similar searches</p>
-        <div class="filters">{% for other in answer.similar %}<a class="filter" dir="auto" href="{{ url_for(section, q=other) }}">{{ other }}</a>{% endfor %}</div>
+        <div class="filters">{% for other in similar %}<a class="filter" dir="auto" href="{{ url_for(section, q=other) }}">{{ other }}</a>{% endfor %}</div>
       {% endif %}
       <p>Do you know a website that should be here?</p>
       <a class="btn btn-outline-primary" href="{{ url_for('site_requests.form') }}">Add a website to search</a>

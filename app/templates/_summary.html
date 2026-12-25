@@ -3,10 +3,10 @@
   About {{ "{:,}".format(answer.total) }} result{{ "" if answer.total == 1 else "s" }}
   ({{ "%.2f"|format(answer.took_ms / 1000) }} s)
 </p>
-{% if answer.suggestion %}
+{% if answer.suggestion and not answer.instant %}
   <p class="suggestion">Did you mean <a href="{{ url_for(section, q=answer.suggestion) }}">{{ answer.suggestion }}</a>?</p>
 {% endif %}
-{% if answer.partial and answer.results %}
+{% if answer.partial and answer.results and not answer.instant %}
   <p class="surface note">Nothing has all your words. These results have some of them.</p>
 {% endif %}
 {% if answer.synonyms %}
