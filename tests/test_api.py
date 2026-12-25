@@ -35,7 +35,10 @@ def test_search_returns_results(client, add_pages):
     answer = client.get("/api/search?q=python").json
     assert answer["total"] == 1
     assert answer["results"][0]["url"] == "http://test/1"
-    assert set(answer) == {"results", "total", "suggestion", "partial", "took_ms"}
+    assert set(answer) == {
+        "results", "total", "last_page", "suggestion", "partial", "quick", "instant", "filters", "synonyms",
+        "closest", "similar", "took_ms",
+    }
 
 
 def test_unknown_address_is_a_json_404(client):

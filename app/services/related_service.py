@@ -1,10 +1,9 @@
 """The panel next to the results: related searches and more (Member C)."""
 import math
-import re
 from collections import Counter
 
 from app.models import Page, Term, db
-from app.services.text_processing import tokenize
+from app.services.text_processing import WORD_PIECE, tokenize
 from app.utils.site import site_info
 
 WORDS_TO_READ = 300  # the start of a page says what it is about
@@ -37,9 +36,9 @@ def related_searches(query, page_ids, limit=6):
     for title, content in pages:
         text = f"{title or ''} {' '.join((content or '').split()[:WORDS_TO_READ])}"
         stems_here = set()
-        for word in re.findall(r"[a-z]+", text.lower()):
+        for word in WORD_PIECE.findall(text.lower()):
             stems = tokenize(word)
-            if len(word) >= MIN_LETTERS and stems and stems[0] not in typed:
+            if len(word) >= MIN_LETTERS and word.isalpha() and stems and stems[0] not in typed:
                 stems_here.add(stems[0])
                 spellings.setdefault(stems[0], Counter())[word] += 1
         found_on.update(stems_here)
