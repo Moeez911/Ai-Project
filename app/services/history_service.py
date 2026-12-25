@@ -21,6 +21,12 @@ def get_history(user_id, limit=50):
     ]
 
 
+def clear_history(user_id):
+    """Delete every search this user made."""
+    db.session.query(Query).filter_by(user_id=user_id).delete()
+    db.session.commit()
+
+
 def get_popular(limit=10):
     """Return the most common searches. Python and python count as the same."""
     text = db.func.lower(Query.query_text)

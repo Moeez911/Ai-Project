@@ -1,4 +1,6 @@
 """Saving websites on the home page."""
+import re
+
 import pytest
 
 from app.models import SavedSite, db
@@ -23,7 +25,7 @@ def test_a_saved_website_is_a_box_with_its_icon(client):
 
 
 def test_without_a_name_the_address_is_the_name(client):
-    assert '<span class="saved-name">bbc.com</span>' in save(client, "https://www.bbc.com/news")
+    assert '<span class="saved-name" dir="auto">bbc.com</span>' in save(client, "https://www.bbc.com/news")
 
 
 def test_the_same_website_is_saved_once(client):
@@ -76,3 +78,56 @@ def test_home_images_and_videos_are_side_by_side(client):
     for address in ('href="/"', 'href="/?tab=images"', 'href="/?tab=videos"'):
         assert address in page
     assert 'action="/images"' in client.get("/?tab=images").text
+
+
+def names(client):
+    """Return the names of the boxes in the order the page shows them."""
+    return re.findall(r'<li class="saved-site"[^>]*data-name="([^"]*)"', client.get("/").text)
+
+
+def test_folders_and_changing_a_website(client):
+    client.post("/saved/", data={"url": "bbc.com", "name": "BBC", "folder": "  World   news "})
+    site = db.session.query(SavedSite).one()
+    assert site.folder == "World news"
+    assert 'data-folder="World news"' in client.get("/").text
+
+    client.post(f"/saved/{site.id}/change", data={"name": "", "folder": ""})
+    db.session.refresh(site)
+    assert (site.name, site.folder) == ("bbc.com", None)
+    too_long = client.post(f"/saved/{site.id}/change", data={"folder": "a" * 41}, follow_redirects=True)
+    assert "at most 40" in too_long.text
+
+
+def test_boxes_keep_the_order_people_choose(app, client):
+    for name in ("one", "two", "three"):
+        save(client, f"{name}.com", name)
+    ids = {site.name: site.id for site in db.session.query(SavedSite)}
+    order = [ids["three"], ids["one"], ids["two"]]
+
+    app.test_client().post("/saved/order", json={"ids": order})  # a stranger changes nothing
+    assert names(client) == ["one", "two", "three"]
+    assert client.post("/saved/order", json={"ids": order}).status_code == 204
+    assert names(client) == ["three", "one", "two"]
+    save(client, "four.com", "four")
+    assert names(client)[-1] == "four"
+    for wrong in ({}, {"ids": "1"}, {"ids": ["1"]}, []):
+        assert client.post("/saved/order", json=wrong).status_code == 400
+
+
+def test_a_stranger_cannot_change_my_website(app, client):
+    save(client, "bbc.com", "BBC")
+    site = db.session.query(SavedSite).one()
+    stranger = app.test_client()
+    save(stranger, "cnn.com")
+    stranger.post(f"/saved/{site.id}/change", data={"name": "hacked"})
+    assert names(client) == ["BBC"]
+
+
+def test_javascript_saves_without_leaving_the_page(client):
+    json_please = {"Accept": "application/json"}
+    answer = client.post("/saved/", data={"url": "bbc.com"}, headers=json_please)
+    assert answer.json["id"] == db.session.query(SavedSite).one().id
+    again = client.post("/saved/", data={"url": "bbc.com"}, headers=json_please)
+    assert again.status_code == 400 and "already saved" in again.json["message"]
+    client.post(f"/saved/{answer.json['id']}/remove", headers=json_please)
+    assert db.session.query(SavedSite).count() == 0

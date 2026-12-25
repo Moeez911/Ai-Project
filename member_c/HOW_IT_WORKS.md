@@ -90,22 +90,32 @@ A name that starts with `_` is not a whole page. It is a **Lego brick** that man
 | `_saved.html` | The boxes with your saved websites, and the window to add one |
 | `_search_form.html` | The search box |
 | `_tabs.html` | Home, Images and Videos side by side. After a search there is also All, for web pages |
+| `_answers.html` | The answer card on top: a sum, a unit, or a short text about your search |
+| `_filters.html` | Buttons to see only one topic or one website |
+| `_media_rows.html` | A row of pictures and a row of videos between the web results |
+| `_nothing_found.html` | Help when nothing matches: other searches, the closest pages, and "Add a website" |
+| `_bottom_bar.html` | The bar at the bottom on phones |
+| `_voice_button.html` | The microphone |
+| `add_website.html` | The page to ask for a new website |
 | `_summary.html` | "About 12 results" and "Did you mean" |
 | `_panel.html` | The panel on the right |
 | `_pagination.html` | The page buttons |
 | `_palette_box.html` | The inside of the Ctrl+K box, used on the home page and in the window |
 | `_palette.html`, `_viewer.html` | Two windows that open later. JavaScript fills them |
-| `_macros.html` | Small drawings: the icons, the logo, a website's icon |
+| `_macros.html` | Small pieces we use many times: the icons, the logo, one result, one picture, one video, one saved box |
 
 ### 9. `app/static/`: colours and movement
 
 | File | Its job |
 | --- | --- |
 | `style.css` | All colours, sizes and movement. The colours have names, like `--accent`. Dark mode only gives the same names other colours |
-| `theme.js` | Runs first. Remembers if you like light or dark, and if the menu is open. Also takes away broken pictures |
-| `app.js` | The menu buttons, the `/` key, the logo's eyes, and the crawl jobs every 3 seconds |
-| `palette.js` | The box that opens with **Ctrl+K**. It reads the menu, so a new menu link is in the box by itself |
-| `media.js` | Opens a picture or video in a panel on the right |
+| `theme.js` | Runs first. Remembers if you like light or dark, and if the menu is open. Also shows website icons, and takes away broken pictures |
+| `app.js` | The menu buttons, the `/` key, the logo's eyes, closing windows, and the crawl jobs every 3 seconds |
+| `palette.js` | The Ctrl+K box: your last searches, and live results while you type |
+| `results.js` | The Save button on a result, and more results when you scroll |
+| `media.js` | The panel on the right: a picture, a video or a page preview |
+| `saved.js` | Your saved boxes: the window, the folders and dragging |
+| `voice.js` | Listens to your voice, if the browser can |
 | `fonts/` | The Geist letters, saved here so they work without the internet |
 
 ### 10. `app/services/related_service.py`: the helpful friend
@@ -134,6 +144,10 @@ You click **Save website** and type `youtube.com`. It becomes a box with the web
 
 You don't need to log in. A visitor gets a random name tag in a cookie, and the tag says which boxes are theirs. When you log in, your boxes move to your account.
 
+You can drag a box to another place, or drop it on a folder. The pencil opens a window to change its name or folder, and to move it left or right without dragging. Every box has a `position` number, so the order stays.
+
+The Save button on a search result does the same as the + box, but you stay on the page.
+
 The icon comes from the website itself. First we try its big icon (`/apple-touch-icon.png`), then the small one (`/favicon.ico`). If it has neither, you see its first letter.
 
 ### 12. `Dockerfile` and `docker-compose.yml`: the lunch box
@@ -142,7 +156,11 @@ They pack the app with everything it needs, so it runs the same on any computer.
 
 ### 13. `tests/`: the checkers
 
-`test_auth.py`, `test_api.py`, `test_design.py`, `test_saved_sites.py`, `test_highlight.py`, `test_spelling.py` and `test_web_pages.py` try the good and the bad cases. Run them with `pytest`.
+`test_auth.py`, `test_api.py`, `test_design.py`, `test_saved_sites.py`, `test_result_page.py`, `test_add_website_page.py`, `test_upgrade.py`, `test_highlight.py`, `test_spelling.py` and `test_web_pages.py` try the good and the bad cases. Run them with `pytest`.
+
+### 14. `app/utils/upgrade.py`: the carpenter
+
+The saved boxes got two new columns: `folder` and `position`. Flask can make new tables, but it can't add a column to an old table. The carpenter looks at every table when the app starts, and adds the columns that are missing. So nobody has to delete their database.
 
 ## One change in Member B's file
 
@@ -181,5 +199,17 @@ They pack the app with everything it needs, so it runs the same on any computer.
 **Can I remove somebody else's saved website?** No. We look for the box number and the owner together, so another person's box is never found.
 
 **Why do you check the address of a saved website?** An address that starts with `javascript:` would run code when somebody clicks it. We only take `http` and `https`.
+
+**How do live results work?** When you type, `palette.js` waits until you stop for 0.15 seconds. Then it asks `/api/suggest` for the best matches. If you type more, it cancels the old question, so an old answer never comes on top of a new one.
+
+**What does Enter do in the Ctrl+K box?** It opens the marked line. A famous website goes first, so `you` and Enter opens YouTube. Shift+Enter always does a normal search.
+
+**How do more results come when you scroll?** An **IntersectionObserver** tells us when the page buttons are nearly on the screen. Then we fetch the next page, take its cards and put them under the others. Without JavaScript the page buttons still work.
+
+**Where are my last searches kept?** Logged in: in the database, on the History page. Not logged in: only in your own browser. "Clear" deletes them.
+
+**Who listens when I use the microphone?** The browser. In Chrome it sends your voice to Google to turn it into text. We only get the text.
+
+**How does Urdu go from right to left?** `dir="auto"` tells the browser to look at the first letter and choose the direction by itself.
 
 **What can't it do?** The spelling checker only knows words from saved pages. If a wrong spelling is on some page, it counts as a real word. Admins can only be made by `scripts/seed.py`.

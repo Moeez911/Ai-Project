@@ -1,36 +1,49 @@
-{# The websites this person saved, as boxes, and the window to add one. #}
-{% from "_macros.html" import icon %}
-<section class="saved" aria-labelledby="saved-title">
+{# The websites this person saved, as boxes and folders, and the window to add or change one. #}
+{% from "_macros.html" import icon, saved_box, cover %}
+{% set loose, folders = saved_sites|default([])|by_folder %}
+<section class="saved" id="saved" aria-labelledby="saved-title" data-order-url="{{ url_for('saved.order') }}">
   <h2 id="saved-title" class="visually-hidden">Saved websites</h2>
-  <ul>
-    {% for saved in saved_sites %}
-      {% set site = saved.url|site %}
-      <li class="saved-site">
-        <a class="saved-box" href="{{ saved.url }}" title="{{ saved.url }}">
-          {# app.js tries the big icon, then the small one. If both fail, the letter stays. #}
-          <span class="cover tint-{{ site.tint }}" aria-hidden="true">{{ site.letter }}<img src="{{ site.big_icon }}" data-next="{{ site.icon }}" alt="" referrerpolicy="no-referrer"></span>
-          <span class="saved-name">{{ saved.name }}</span>
-        </a>
-        <form method="post" action="{{ url_for('saved.remove', site_id=saved.id) }}">
-          <button class="saved-remove" aria-label="Remove {{ saved.name }}" title="Remove">{{ icon("close") }}</button>
-        </form>
+  <ul data-boxes>
+    {% for name, sites in folders.items() %}
+      <li class="saved-folder" data-folder="{{ name }}">
+        <button class="saved-box" data-open-folder="folder-{{ loop.index }}">
+          <span class="folder-cover">{% for saved in sites[:4] %}{{ cover(saved.url|site) }}{% endfor %}</span>
+          <span class="saved-name" dir="auto">{{ name }}</span>
+        </button>
       </li>
     {% endfor %}
+    {% for saved in loose %}{{ saved_box(saved) }}{% endfor %}
     <li>
       <button class="saved-box saved-add" id="add-site"><span class="cover">{{ icon("plus") }}</span><span class="saved-name">Save website</span></button>
     </li>
   </ul>
+  {% for name, sites in folders.items() %}
+    <dialog class="window folder-window" id="folder-{{ loop.index }}" aria-label="{{ name }}">
+      <div class="window-head"><h2 dir="auto">{{ name }}</h2><button class="viewer-close" data-close aria-label="Close">{{ icon("close") }}</button></div>
+      <ul data-boxes>{% for saved in sites %}{{ saved_box(saved) }}{% endfor %}</ul>
+    </dialog>
+  {% endfor %}
 </section>
 
-<dialog id="site-window" aria-labelledby="site-window-title">
-  <form method="post" action="{{ url_for('saved.save') }}">
+<dialog class="window" id="site-window" aria-labelledby="site-window-title">
+  <form method="post" action="{{ url_for('saved.save') }}" data-save-url="{{ url_for('saved.save') }}">
     <h2 id="site-window-title">Save a website</h2>
-    <label class="form-label" for="site-url">Website address</label>
-    <input class="form-control" id="site-url" name="url" placeholder="youtube.com" maxlength="2048" required autocomplete="off" inputmode="url">
+    <div id="site-url-row">
+      <label class="form-label" for="site-url">Website address</label>
+      <input class="form-control" id="site-url" name="url" placeholder="youtube.com" maxlength="2048" required autocomplete="off" inputmode="url">
+    </div>
     <label class="form-label" for="site-name">Name (you can leave this empty)</label>
-    <input class="form-control" id="site-name" name="name" placeholder="YouTube" maxlength="60" autocomplete="off">
+    <input class="form-control" id="site-name" name="name" placeholder="YouTube" maxlength="60" autocomplete="off" dir="auto">
+    <label class="form-label" for="site-folder">Folder (you can leave this empty)</label>
+    <input class="form-control" id="site-folder" name="folder" placeholder="Videos" maxlength="40" autocomplete="off" list="folder-names" dir="auto">
+    <datalist id="folder-names">{% for name in folders %}<option value="{{ name }}">{% endfor %}</datalist>
+    {# For the keyboard and for phones, where a box can't be dragged. #}
+    <div class="move-buttons" id="move-buttons" hidden>
+      <button type="button" class="small-button" data-move="-1">{{ icon("left") }}<span>Move left</span></button>
+      <button type="button" class="small-button" data-move="1"><span>Move right</span>{{ icon("right") }}</button>
+    </div>
     <div class="window-buttons">
-      <button type="button" class="btn btn-outline-primary" id="site-cancel">Cancel</button>
+      <button type="button" class="btn btn-outline-primary" data-close>Cancel</button>
       <button class="btn btn-primary">Save</button>
     </div>
   </form>

@@ -60,6 +60,13 @@ def validate_site_name(name):
     return name
 
 
+def validate_folder(folder):
+    folder = " ".join((folder or "").split())
+    if len(folder) > 40:
+        raise ValueError("The folder name can be at most 40 characters")
+    return folder
+
+
 def validate_page(page):
     """No page number means page 1."""
     if page in (None, ""):

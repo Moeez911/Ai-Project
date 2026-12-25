@@ -1,29 +1,18 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, favicon %}
+{% from "_macros.html" import video_tile %}
 {% block title %}{{ query }} - Videos - Mini Search Engine{% endblock %}
 {% block content %}
 <h1 class="visually-hidden">Video results</h1>
 {% include "_tabs.html" %}
 {% include "_summary.html" %}
-<div class="tiles tiles-wide">
-  {% for video in answer.results %}
-    {% set site = video.page_url|site %}
-    {# media.js plays it here: YouTube and others in a frame (data-embed), a video file in a normal player (data-file). #}
-    <figure class="surface tile" data-page="{{ video.page_url }}"
-            {% if video.embed_url %}data-embed="{{ video.embed_url }}"{% elif video.provider == "File" %}data-file="{{ video.video_url }}"{% endif %}>
-      <div class="video-picture tint-{{ site.tint }}">
-        {% if video.thumbnail_url %}<img src="{{ video.thumbnail_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
-        <span class="play">{{ icon("play") }}</span>
-        <span class="provider">{{ video.provider }}</span>
-      </div>
-      <figcaption>
-        <a class="stretched-link" href="{{ video.video_url }}">{{ video.title or video.page_title }}</a>
-        <span class="tile-site">{{ favicon(site) }}<span>{{ site.name }}</span></span>
-      </figcaption>
-    </figure>
-  {% endfor %}
+{% if not answer.results %}{% include "_nothing_found.html" %}{% endif %}
+<div class="tiles tiles-wide" data-more>
+  {% for video in answer.results %}{{ video_tile(video) }}{% endfor %}
 </div>
 {% include "_pagination.html" %}
 {% include "_viewer.html" %}
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='media.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='media.js') }}"></script>
+<script src="{{ url_for('static', filename='results.js') }}"></script>
+{% endblock %}

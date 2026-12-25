@@ -1,5 +1,5 @@
 {# The palette on every page except the home page, where it is always open. <dialog> gives us Esc and keeps the focus inside. #}
-<dialog id="palette" class="palette" aria-label="Command palette"
+<dialog id="palette" data-suggest-url="{{ url_for('api.suggest') }}" class="palette" aria-label="Command palette"
         {% if current_user %}data-history-url="{{ url_for('api.history') }}"{% endif %}>
   {% with key = "Esc" %}{% include "_palette_box.html" %}{% endwith %}
 </dialog>

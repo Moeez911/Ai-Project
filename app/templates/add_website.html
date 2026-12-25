@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Add a website - Mini Search Engine{% endblock %}
+{% block content %}
+<h1>Add a website to search</h1>
+<form class="surface add-website" method="post" action="{{ url_for('site_requests.add') }}">
+  <label class="form-label" for="website-url">Website address</label>
+  <div class="add-row">
+    <input class="form-control" id="website-url" name="url" value="{{ url or '' }}" placeholder="https://www.example.com" maxlength="2048" required inputmode="url" autocomplete="off">
+    <button class="btn btn-primary">Send</button>
+  </div>
+  <p class="form-text">An admin looks at it first. After a yes, our robot reads the website and you can search it.</p>
+</form>
+{% if requests %}
+  <section class="surface mt-4">
+    <h2>Websites you asked for</h2>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th>Website</th><th>Status</th><th>Sent</th></tr></thead>
+        <tbody>
+          {% for item in requests %}
+            <tr>
+              <td class="text-break">{{ item.url }}</td>
+              <td><span class="status status-{{ item.status }}">{{ {"waiting": "Waiting for an admin", "approved": "Approved", "rejected": "Not accepted"}.get(item.status, item.status) }}</span></td>
+              <td><time datetime="{{ item.created_at }}">{{ item.created_at }}</time></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

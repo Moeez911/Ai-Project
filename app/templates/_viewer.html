@@ -1,8 +1,9 @@
-{# The panel that slides in with the big picture or the video. media.js fills it. #}
+{# The panel that slides in with a big picture, a video or a page preview. media.js fills it. #}
 {% from "_macros.html" import icon %}
 <dialog id="viewer" aria-labelledby="viewer-title">
   <button class="viewer-close" aria-label="Close">{{ icon("close") }}</button>
   <div class="viewer-media"></div>
-  <h2 id="viewer-title"></h2>
+  <h2 id="viewer-title" dir="auto"></h2>
+  <p class="viewer-text" dir="auto"></p>
   <a class="btn btn-primary">Open the page</a>
 </dialog>

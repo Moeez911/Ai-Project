@@ -26,9 +26,11 @@
       {% block content %}{% endblock %}
     </main>
   </div>
+  {% include "_bottom_bar.html" %}
   {% block palette %}{% include "_palette.html" %}{% endblock %}
   <script src="{{ url_for('static', filename='app.js') }}"></script>
   <script src="{{ url_for('static', filename='palette.js') }}"></script>
+  <script src="{{ url_for('static', filename='voice.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

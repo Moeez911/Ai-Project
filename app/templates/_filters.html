@@ -1,0 +1,21 @@
+{# Buttons to see only one topic or one website. Every button is a normal link. #}
+{% from "_macros.html" import icon %}
+{% macro filter_row(label, name, options, chosen) %}
+  {% if (options|length > 1 and answer.total) or chosen %}
+    <div class="filters" role="group" aria-label="{{ label }}">
+      {% for option in options %}
+        {% set on = option.value == chosen %}
+        {# The other filter stays on. A click on a chosen button switches it off. #}
+        <a class="filter" {% if on %}aria-current="true"{% endif %}
+           href="{{ url_for('search.results', q=query, site=(none if on else option.value) if name == 'site' else site,
+                            topic=(none if on else option.value) if name == 'topic' else topic) }}">
+          {{ option.label }}{% if on %}{{ icon("close") }}{% else %}<small>{{ option.count }}</small>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endmacro %}
+{% if answer.filters %}
+  {{ filter_row("Topics", "topic", answer.filters.topics, topic) }}
+  {{ filter_row("Websites", "site", answer.filters.sites, site) }}
+{% endif %}

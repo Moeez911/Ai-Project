@@ -2,7 +2,8 @@
 <form class="search-box" action="{{ url_for(section) }}" role="search">
   {{ icon("search") }}
   <input type="search" name="q" value="{{ query }}" maxlength="200" required autocomplete="off"
-         aria-label="Search" placeholder="Search the saved pages" {% if autofocus %}autofocus{% endif %}>
+         aria-label="Search" dir="auto" placeholder="Search the saved pages" {% if autofocus %}autofocus{% endif %}>
+  {% include "_voice_button.html" %}
   <button type="button" class="shortcut" data-open-palette aria-label="Open the command palette"><kbd>Ctrl K</kbd></button>
   <button class="btn btn-primary">Search</button>
 </form>

@@ -45,32 +45,25 @@ document.addEventListener("keydown", (event) => {
   box.select();
 });
 
-// Show a website's icon once it has loaded. Until then you see its first letter.
-for (const picture of document.querySelectorAll(".favicon img")) {
-  const show = () => picture.classList.add("loaded");
-  if (picture.complete && picture.naturalWidth) show();
-  else picture.addEventListener("load", show);
-}
+// Every window (<dialog>) closes with its own button or with a click on the dark area around it.
+document.addEventListener("click", (event) => {
+  const box = event.target.closest("dialog");
+  if (!box) return;
+  // The dark area belongs to the <dialog> too, so look if the click was next to the box itself.
+  const { left, right, top, bottom } = box.getBoundingClientRect();
+  const outside = event.target === box
+    && (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom);
+  if (outside || event.target.closest("[data-close], .viewer-close")) box.close();
+});
 
-// The cover of a saved website. app/utils/site.py gives two addresses: a big icon and a small one.
-for (const picture of document.querySelectorAll(".cover img")) {
-  const check = () => {
-    if (picture.naturalWidth) picture.classList.add("loaded");
-    else if (picture.dataset.next) {
-      picture.src = picture.dataset.next;
-      delete picture.dataset.next; // the next time there is nothing left to try
-    }
-  };
-  picture.addEventListener("load", check);
-  picture.addEventListener("error", check);
-  if (picture.complete) check();
-}
-
-// Home page: the window to save a website.
-const siteWindow = document.getElementById("site-window");
-if (siteWindow) {
-  document.getElementById("add-site").addEventListener("click", () => siteWindow.showModal());
-  document.getElementById("site-cancel").addEventListener("click", () => siteWindow.close());
+// A button that deletes a lot asks once more: the first click only changes its text.
+for (const form of document.querySelectorAll("form[data-confirm]")) {
+  form.addEventListener("submit", (event) => {
+    const button = form.querySelector("button");
+    if (button.textContent === form.dataset.confirm) return;
+    event.preventDefault();
+    button.textContent = form.dataset.confirm;
+  });
 }
 
 // The eyes of the big logo look at the mouse.

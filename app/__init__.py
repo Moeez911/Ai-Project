@@ -7,13 +7,15 @@ from app.models import db
 from app.routes.admin import admin_bp
 from app.routes.api import api_bp
 from app.routes.auth import auth_bp
-from app.routes.saved import saved_bp
+from app.routes.saved import saved_bp, saved_ids
 from app.routes.search import search_bp
 from app.routes.site_requests import site_requests_bp
 from app.services import auth_service
+from app.services.saved_service import group_by_folder
 from app.utils.errors import register_error_handlers
 from app.utils.logging_config import setup_logging
 from app.utils.site import site_info
+from app.utils.upgrade import add_missing_columns
 
 API_DOCS = {
     "info": {
@@ -54,8 +56,8 @@ def create_app(config=None):
 
     @app.context_processor
     def share_user():
-        """Let every template use `current_user`."""
-        return {"current_user": g.get("user")}
+        """Let every template use `current_user` and `saved_ids()`."""
+        return {"current_user": g.get("user"), "saved_ids": saved_ids}
 
     @app.context_processor
     def share_sections():
@@ -66,8 +68,10 @@ def create_app(config=None):
         return {"sections": SECTIONS, "section": wanted if is_section else "search.results"}
 
     app.add_template_filter(site_info, "site")
+    app.add_template_filter(group_by_folder, "by_folder")
 
     with app.app_context():
         db.create_all()
+        add_missing_columns()
 
     return app

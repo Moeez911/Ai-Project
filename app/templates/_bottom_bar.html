@@ -1,0 +1,10 @@
+{# Only on phones: the four places people go most, near the thumb. #}
+{% from "_macros.html" import icon %}
+{% set searched = query and not error %}
+<nav class="bottom-bar" aria-label="Quick menu">
+  <a href="{{ url_for('search.home') }}" {% if request.endpoint == "search.home" and section == "search.results" %}aria-current="page"{% endif %}>{{ icon("home") }}Home</a>
+  {% for name, label, picture in sections[1:] %}
+    <a href="{{ url_for(name, q=query) if searched else url_for('search.home', tab=name.split('.')[1]) }}" {% if section == name %}aria-current="page"{% endif %}>{{ icon(picture) }}{{ label }}</a>
+  {% endfor %}
+  <a href="{{ url_for('search.home') }}#saved">{{ icon("star") }}Saved</a>
+</nav>

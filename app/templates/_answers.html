@@ -1,0 +1,19 @@
+{# The direct answers above the results: a sum or unit, or a short text about the search. #}
+{% from "_macros.html" import favicon %}
+{% if answer.instant %}
+  <section class="surface instant" aria-label="Answer">
+    <p>{{ answer.instant.input }} =</p>
+    <strong>{{ answer.instant.result }}</strong>
+  </section>
+{% endif %}
+{% if answer.quick %}
+  {% set web = answer.quick.url|site %}
+  <section class="surface quick" aria-label="Quick answer">
+    <div>
+      <h2 dir="auto">{{ answer.quick.title }}</h2>
+      <p dir="auto">{{ answer.quick.text }}</p>
+      <a href="{{ answer.quick.url }}">{{ favicon(web) }}From {{ web.name }}</a>
+    </div>
+    {% if answer.quick.image %}<img src="{{ answer.quick.image }}" alt="" referrerpolicy="no-referrer">{% endif %}
+  </section>
+{% endif %}

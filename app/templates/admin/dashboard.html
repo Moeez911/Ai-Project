@@ -18,8 +18,30 @@
   {% endif %}
 </dl>
 
+{% if site_requests %}
+  <section class="surface mb-4">
+    <h2>Websites waiting for a yes or no</h2>
+    <p class="text-secondary">After a yes, the website is crawled and becomes searchable by itself.</p>
+    <ul class="requests">
+      {% for item in site_requests %}
+        <li>
+          <span class="text-break"><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.url }}</a>
+            <small>Asked by {{ item.asked_by or "a visitor" }}, <time datetime="{{ item.created_at }}">{{ item.created_at }}</time></small></span>
+          <form method="post" action="{{ url_for('site_requests.approve', request_id=item.id) }}"><button class="btn btn-primary">Yes, add it</button></form>
+          <form method="post" action="{{ url_for('site_requests.reject', request_id=item.id) }}"><button class="btn btn-outline-primary">No</button></form>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
 <section class="surface mb-4">
   <h2>Start a crawl</h2>
+  <p class="text-secondary">
+    When a crawl is done, its pages become searchable by themselves.
+    {% if weekly and weekly.on %}The automatic crawl runs every week{% if weekly.next %}, next on <time datetime="{{ weekly.next }}">{{ weekly.next }}</time>{% endif %}.
+    {% elif weekly %}The weekly automatic crawl is off.{% endif %}
+  </p>
   <form method="post" action="{{ url_for('admin.crawl') }}" class="row g-3" data-busy="Starting...">
     <div class="col-12">
       <label class="form-label" for="seed_urls">Seed URLs, one on each line</label>
