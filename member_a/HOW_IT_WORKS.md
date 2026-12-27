@@ -26,13 +26,14 @@ python scripts/crawl.py
 
 ### 1. `app/models/`: the shelves
 
-A table is a shelf, and each file describes one shelf. There are 10:
+A table is a shelf, and each file describes one shelf. There are 11:
 
 | File | What is on the shelf |
 | --- | --- |
 | `user.py` | People who can log in. The password is scrambled (**hashed**), never saved as it is |
 | `crawl_job.py` | Each robot trip: where it started, its limits, how far it got |
-| `page.py` | Each web page: address, title, text, popularity |
+| `page.py` | Each web page: address, title, text, popularity, and what it is about: a short description, the first paragraphs, 5 facts and related names |
+| `alias.py` | Other names for a page. "messi" is tied to the page "Lionel Messi" |
 | `link.py` | Each arrow from one page to another |
 | `query.py` | Each search somebody typed |
 | `media.py` | Each picture and video seen on a page: its address, the words about it, its size |
@@ -68,6 +69,29 @@ The main functions:
 | `create_job` | Checks the settings and saves a new job |
 | `run_crawl` | Runs a job, and marks it `done` or `failed` |
 | `start_in_background` | Runs a job on the side, so the website doesn't freeze. At the end it updates the index |
+
+### 2a. `app/services/page_facts.py`: the fact finder
+
+Before, if you searched "batman", nobody told you who he is. The fact finder reads a Wikipedia page the way you do:
+
+1. **Who is it?** A short line, such as "DC Comics superhero".
+2. **Tell me more.** The paragraphs above the first heading.
+3. **The box on the right.** It takes the first 5 useful rows, such as "Created by: Bob Kane, Bill Finger". Boring rows, such as the website, are skipped.
+4. **Who are the friends?** The names those paragraphs link to.
+
+Some pages say "Mercury may refer to: a planet, a metal, a god". Then it writes down the choices.
+
+### 2a-2. `app/services/learn_service.py`: the runner
+
+A library can't have every book. If somebody asks for a book we don't have, the runner goes and gets it:
+
+1. "Who is Batman?" is about **Batman** (`find_topic`). Sums and searches with `"quotes"` are not names, so the runner stays home.
+2. He opens the address where that article would be: `en.wikipedia.org/wiki/Batman`. He asks `robots.txt` first, like the big robot.
+3. He saves the page and puts it in the index. Now it can be found, today and tomorrow.
+4. He ties the name you typed to the page (`Alias`).
+5. While you read, he gets 4 related pages.
+
+If there is no such article, he remembers that for 10 minutes and doesn't run again. Only one runner runs at a time.
 
 ### 2b. `app/services/media_parser.py`: the picture spotter
 
@@ -156,5 +180,11 @@ start_in_background(current_app._get_current_object(), job_id)
 **Why do you skip pages such as `File:` and `Talk:` on Wikipedia?** They are for the people who write Wikipedia, not for readers.
 
 **Are you allowed to show other people's pictures?** We show them from their own website and link to the page they came from, like other search engines do. We keep no copies.
+
+**Is reading Wikipedia live not cheating?** No. We don't use anybody's search. We only open the address with the name you typed, and our own crawler, index and ranking do the rest. If there is no article with that name, we find nothing.
+
+**What if somebody searches for something private or strange?** The typed name goes to Wikipedia as an address, just like opening that page yourself. Only plain names of up to 7 words are tried.
+
+**Why is `/api/learn` a POST?** It changes our database. A GET must only read, so a link or a robot can't start it by accident.
 
 **What can't it do?** It doesn't run JavaScript, so pages that are drawn by JavaScript look empty. If the app is closed during a crawl, that job stays on `running`. The saved pages are kept, but you have to start a new job.

@@ -85,12 +85,16 @@ It works like the boss, but for pictures and videos. The words of a picture are 
 | File | What it does |
 | --- | --- |
 | `suggest_service.py` | Guesses while you type: "you" shows YouTube. It looks at website names, page titles and picture captions |
-| `quick_answer.py` | The box on top. If a Wikipedia or MedlinePlus page is called exactly what you typed, it finds the sentence "X is a ..." in it |
+| `quick_answer.py` | The box on top. If a Wikipedia or MedlinePlus page is called exactly what you typed, it shows what that is, a few sentences, the facts and related names |
 | `synonyms.py` | A list, written by hand, of words that mean the same. "car" finds "automobile" too, but for half the points |
 | `instant.py` | Works out sums (`15*3`) and units (`5 km in miles`). It reads the sum piece by piece. It never runs what people type as code |
 | `topics.py` | Says which website belongs to which topic, for the filter buttons |
 
 **"Why this result?"** shows the points from the judge: for your words, for the popularity and for the title. Together they are the score.
+
+**One new page, no waiting.** `add_to_index()` in `indexer.py` adds one page to the back of the book without writing the whole book again. A test checks that the result is the same as after a full re-index.
+
+**Two more answers from the boss.** `learn` is true if we don't know the topic and Member A's runner could get it. `meanings` is the list of choices for a word such as "mercury". Pages in Urdu now come after the English ones if you type English, and the other way round.
 
 ### 6. `app/models/page.py`, `term.py`, `posting.py`: the boxes
 
@@ -135,7 +139,7 @@ Someone types a search (C) -> search() finds and ranks the pages (B)
 
 **How do I add a stop word?** Add it to `STOP_WORDS` in `text_processing.py`, then rebuild the index.
 
-**Why can't I find a page I just crawled?** Crawling only saves the page. It gets into the word list at the end of the crawl, or when you click Re-index.
+**Why can't I find a page I just crawled?** Crawling only saves the page. It gets into the word list at the end of the crawl, or when you click Re-index. A page that the runner gets is added straight away.
 
 **Can people search while the index is being rebuilt?** Yes. SQLite runs in **WAL** mode: new things are written in a second file first, so readers never wait. The swap at the end can hold up a search for about a second, because each search is also saved in the history.
 

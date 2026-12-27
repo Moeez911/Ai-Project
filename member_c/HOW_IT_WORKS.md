@@ -90,19 +90,31 @@ A name that starts with `_` is not a whole page. It is a **Lego brick** that man
 | `_saved.html` | The boxes with your saved websites, and the window to add one |
 | `_search_form.html` | The search box |
 | `_tabs.html` | Home, Images and Videos side by side. After a search there is also All, for web pages |
-| `_answers.html` | The answer card on top: a sum, a unit, or a short text about your search |
-| `_filters.html` | Buttons to see only one topic or one website |
+| `_answers.html` | The answer card on top: a sum, a unit, or who or what something is, with a picture and facts. Or "Which mercury do you mean?" |
+| `_learning.html` | The line "Reading about batman for you" |
+| `_filters.html` | One small **Filter** button. The topics and websites are inside |
 | `_media_rows.html` | A row of pictures and a row of videos between the web results |
 | `_nothing_found.html` | Help when nothing matches: other searches, the closest pages, and "Add a website" |
 | `_bottom_bar.html` | The bar at the bottom on phones |
 | `_voice_button.html` | The microphone |
 | `add_website.html` | The page to ask for a new website |
-| `_summary.html` | "About 12 results" and "Did you mean" |
-| `_panel.html` | The panel on the right |
+| `_summary.html` | "12 results in 0.03 s" and "Did you mean" |
+| `_related.html` | Related searches, below the results |
 | `_pagination.html` | The page buttons |
 | `_palette_box.html` | The inside of the Ctrl+K box, used on the home page and in the window |
 | `_palette.html`, `_viewer.html` | Two windows that open later. JavaScript fills them |
 | `_macros.html` | Small pieces we use many times: the icons, the logo, one result, one picture, one video, one saved box |
+
+**Less on the screen.** Imagine a desk with everything on it: you can't find your pencil. So we put things in drawers.
+
+| Before | Now |
+| --- | --- |
+| About 13 filter buttons above the first result | One **Filter** button |
+| Save, Preview and Why on every result | One **⋯** button on each result |
+| Score and full address on every result | Only the website's name. The score is in "Why this result?" |
+| A panel on the right with related searches and websites | One column, related searches at the bottom |
+| Menu lines such as "Light or dark" in the home box | Empty until you type, only your last searches |
+| The same page in the answer card and as the first result | Only in the card |
 
 ### 9. `app/static/`: colours and movement
 
@@ -112,8 +124,10 @@ A name that starts with `_` is not a whole page. It is a **Lego brick** that man
 | `theme.js` | Runs first. Remembers if you like light or dark, and if the menu is open. Also shows website icons, and takes away broken pictures |
 | `app.js` | The menu buttons, the `/` key, the logo's eyes, closing windows, and the crawl jobs every 3 seconds |
 | `palette.js` | The Ctrl+K box: your last searches, and live results while you type |
+| `learn.js` | Asks our robot to read about a new topic and then shows the page again. Also the "Simpler words" button |
+| `bootstrap.min.css` | Bootstrap, saved here so the design works without the internet |
 | `results.js` | The Save button on a result, and more results when you scroll |
-| `media.js` | The panel on the right: a picture, a video or a page preview |
+| `media.js` | The window that slides in from the right: a picture, a video or a page preview |
 | `saved.js` | Your saved boxes: the window, the folders and dragging |
 | `voice.js` | Listens to your voice, if the browser can |
 | `fonts/` | The Geist letters, saved here so they work without the internet |
@@ -127,8 +141,6 @@ You ask for `python`. The friend looks at the pages we found and says "maybe you
 3. It skips words that are on nearly all of them, because those are menu words like "next".
 4. Words that are rare on the whole site get more points.
 5. The 6 best words are put behind your search.
-
-It also offers the exact phrase and the OR version, and lists the websites you see.
 
 `app/utils/site.py` helps: it takes a link apart to get the website's name, its icon and a colour.
 
@@ -211,5 +223,9 @@ The saved boxes got two new columns: `folder` and `position`. Flask can make new
 **Who listens when I use the microphone?** The browser. In Chrome it sends your voice to Google to turn it into text. We only get the text.
 
 **How does Urdu go from right to left?** `dir="auto"` tells the browser to look at the first letter and choose the direction by itself.
+
+**Why do you hide buttons in menus?** People come to read results. A button that few people press should not take space from the thing everybody needs. This is **progressive disclosure**: show the main thing first, and the rest when you ask.
+
+**What happens on the screen when we don't know a topic?** The page opens at once with what we have. `learn.js` asks `/api/learn` on the side, and then shows the page again with the answer. If you already scrolled down, it shows a button first, so the page doesn't jump.
 
 **What can't it do?** The spelling checker only knows words from saved pages. If a wrong spelling is on some page, it counts as a real word. Admins can only be made by `scripts/seed.py`.
