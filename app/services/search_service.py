@@ -6,7 +6,7 @@ from app.config import Config
 from app.models import Page, Posting, Term, db
 from app.services import ranking, spelling
 from app.services.instant import find_instant
-from app.services.learn_service import can_learn, find_alias, known_meanings
+from app.services.learn_service import can_learn, find_alias, known_meanings, wanted_fact
 from app.services.media_search import first_images
 from app.services.query_parser import can_relax, parse_query
 from app.services.quick_answer import find_quick_answer
@@ -46,7 +46,7 @@ def search(query, page=1, per_page=10, site=None, topic=None):
     closest, similar = _help(query, found, suggestion) if found.terms and not found.ranked else ([], [])
 
     exact = first_page and len(found.groups) == 1
-    quick = find_quick_answer([page_id for page_id in shown[:5] if found.shares[page_id] == 1]) if exact else None
+    quick = find_quick_answer([page_id for page_id in shown[:5] if found.shares[page_id] == 1], wanted_fact(query)) if exact else None
     meanings = known_meanings(query) if first_page and not quick else []
     return {
         "results": _build_results(shown, found),

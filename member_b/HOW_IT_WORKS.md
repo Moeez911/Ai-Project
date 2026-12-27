@@ -86,6 +86,7 @@ It works like the boss, but for pictures and videos. The words of a picture are 
 | --- | --- |
 | `suggest_service.py` | Guesses while you type: "you" shows YouTube. It looks at website names, page titles and picture captions |
 | `quick_answer.py` | The box on top. If a Wikipedia or MedlinePlus page is called exactly what you typed, it shows what that is, a few sentences, the facts and related names |
+| `questions.py` | Understands questions. "How old is Messi" is about **Messi**, and wants his **birthday**. It then looks in the fact box of his page. If the box doesn't say it, we show the normal card and never guess |
 | `synonyms.py` | A list, written by hand, of words that mean the same. "car" finds "automobile" too, but for half the points |
 | `instant.py` | Works out sums (`15*3`) and units (`5 km in miles`). It reads the sum piece by piece. It never runs what people type as code |
 | `topics.py` | Says which website belongs to which topic, for the filter buttons |

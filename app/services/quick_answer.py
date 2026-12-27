@@ -3,6 +3,8 @@ import re
 
 from app.models import Page, db
 from app.services.media_search import first_images
+from app.services.page_facts import main_facts
+from app.services.questions import find_fact
 from app.services.topics import host_of
 
 GOOD_SOURCES = {"simple.wikipedia.org", "ur.wikipedia.org", "en.wikipedia.org", "medlineplus.gov"}
@@ -12,10 +14,11 @@ PREVIEW_WORDS = 150
 _URDU_VERB = r"(?:ہے|ہیں|تھا|تھی|تھے)\s*۔"
 
 
-def find_quick_answer(page_ids):
+def find_quick_answer(page_ids, wanted=None):
     """Return the answer from the best of these pages, or None.
 
-    The pages are the best results whose title is exactly what was typed.
+    The pages are the best results whose title is exactly what was typed. `wanted` is the
+    fact somebody asks for, such as "age", see questions.py.
     """
     pages = {page.id: page for page in db.session.query(Page).filter(Page.id.in_(page_ids))}
     # A page with facts says more than one without, so it goes first. The order is kept otherwise.
@@ -29,7 +32,8 @@ def find_quick_answer(page_ids):
                 "title": page.title,
                 "description": page.description,
                 "text": text,
-                "facts": page.facts or [],
+                "fact": find_fact(page.facts or [], wanted),
+                "facts": main_facts(page.facts or []),
                 "related": page.related or [],
                 "image": first_images([page_id]).get(page_id),
                 "url": page.url,

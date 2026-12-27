@@ -57,7 +57,7 @@ Anybody who is logged in can ask for a website at **Add a website**. After an ad
 
 Search for `batman`, even if no saved page is about him. The robot opens the Wikipedia article with that name, saves it, adds it to the index and shows who he is, usually in 2 to 4 seconds. The next time the answer is there at once. This needs the internet. A few related pages are read afterwards.
 
-A word with more than one meaning, such as `mercury`, gives a choice. **Simpler words** on the answer shows the same thing in easy English.
+A word with more than one meaning, such as `mercury`, gives a choice. Questions such as `how old is messi`, `capital of france` or `who founded microsoft` show the fact in big letters, if it is in the fact box of the article. **Simpler words** on the answer shows the same thing in easy English.
 
 The robot only opens the article with the name you typed. It does not use another search engine, so it cannot find everything that Google can.
 

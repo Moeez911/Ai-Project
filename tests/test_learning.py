@@ -1,5 +1,6 @@
 """Reading about a topic at the moment somebody asks. A fake Wikipedia stands in for the internet."""
 import io
+from datetime import date
 
 import pytest
 import requests
@@ -8,7 +9,8 @@ from bs4 import BeautifulSoup
 from app.models import Alias, Media, MediaPosting, Page, Posting, Term, db
 from app.services import learn_service
 from app.services.indexer import add_to_index, rebuild_index
-from app.services.page_facts import find_about
+from app.services.page_facts import find_about, main_facts
+from app.services.questions import find_fact, read_question
 from app.services.search_service import search
 
 WIKI = "https://en.wikipedia.org/wiki/"
@@ -65,7 +67,7 @@ def test_facts_come_from_the_box_and_the_first_paragraphs():
     about = find_about(BeautifulSoup(BATMAN, "html.parser"))
     assert about["description"] == "DC Comics superhero"
     assert about["summary"] == "Batman is a superhero in comics. He protects Gotham City."
-    assert about["facts"] == [["Created by", "Bob Kane, Bill Finger"], ["Alter ego", "Bruce Wayne"]]
+    assert main_facts(about["facts"]) == [["Created by", "Bob Kane, Bill Finger"], ["Alter ego", "Bruce Wayne"]]
     assert about["related"] == ["Superhero"]
     assert about["meanings"] == []
 
@@ -88,6 +90,31 @@ def test_other_websites_give_their_own_description():
 ])
 def test_find_topic(query, topic):
     assert learn_service.find_topic(query) == topic
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("how old is Messi", ("Messi", "age")), ("capital of France", ("France", "capital")), ("what is the population of India", ("India", "population")),
+    ("messi height", ("messi", "height")), ("when did Jinnah die", ("Jinnah", "died")), ("who directed Titanic", ("Titanic", "maker")),
+    ("how to make tea", ("tea", "nothing")), ("world population", (None, None)), ("batman", (None, None)),
+])
+def test_read_question(text, expected):
+    assert read_question(text) == expected
+
+
+def test_the_fact_comes_from_the_box():
+    facts = [["Born", "24 June 1987, Rosario"], ["Capital", "Paris"], ["Population: 2026 estimate", "1.48 billion"]]
+    assert find_fact(facts, "population") == ["Population: 2026 estimate", "1.48 billion"]
+    assert find_fact(facts, "currency") is None
+    years = date.today().year - 1987 - ((date.today().month, date.today().day) < (6, 24))
+    assert find_fact(facts, "age") == ["Age", f"{years} years (born 24 June 1987)"]
+    assert find_fact([*facts, ["Died", "2050 (aged 63)"]], "age")[0] == "Died"
+
+
+def test_rows_with_a_dot_belong_to_the_title_above_them():
+    html = """<div id="mw-content-text"><table class="infobox"><tr><th>Population</th></tr>
+        <tr><th>• 2023 census</th><td>241 million</td></tr><tr><th>Capital<div>and largest city</div></th><td>Paris</td></tr></table></div>"""
+    facts = find_about(BeautifulSoup(html, "html.parser"))["facts"]
+    assert facts == [["Population: 2023 census", "241 million"], ["Capital and largest city", "Paris"]]
 
 
 # ---------- Reading ----------
@@ -113,9 +140,24 @@ def test_a_nickname_leads_to_the_page(app, wikipedia):
 
 
 def test_a_part_of_the_question_is_enough_only_if_we_have_nothing_better(app, wikipedia):
-    assert learn_service.learn("batman actors", try_parts=False)["status"] == "nothing"
+    assert learn_service.learn("batman stories", try_parts=False)["status"] == "nothing"
     learn_service._not_found.clear()
-    assert learn_service.learn("batman actors")["status"] == "found"
+    assert learn_service.learn("batman stories")["status"] == "found"
+
+
+def test_a_question_shows_the_fact(app, wikipedia):
+    learn_service.learn("who created batman")
+    assert search("who created batman")["quick"]["fact"] == ["Created by", "Bob Kane, Bill Finger"]
+    assert search("batman")["quick"]["fact"] is None
+
+
+def test_a_spelling_mistake_finds_the_nearest_page(app, wikipedia):
+    learn_service.learn("batman")
+    page = db.session.query(Page).one()
+    page.title = "Batman"
+    db.session.commit()
+    assert learn_service.learn("batmann")["status"] == "found"
+    assert search("batmann")["quick"]["title"] == "Batman"
 
 
 def test_a_word_with_many_meanings_gives_a_choice(app, wikipedia):

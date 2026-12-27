@@ -13,6 +13,7 @@
       <div>
         <h2 dir="auto"><a href="{{ quick.url }}">{{ quick.title }}</a></h2>
         {% if quick.description %}<p class="quick-kind" dir="auto">{{ quick.description }}</p>{% endif %}
+        {% if quick.fact %}<p class="quick-fact" dir="auto"><span>{{ quick.fact[0] }}</span>{{ quick.fact[1] }}</p>{% endif %}
         {# "Simpler words" changes this text, see learn.js. #}
         <p dir="auto" id="quick-text" aria-live="polite">{{ quick.text }}</p>
       </div>

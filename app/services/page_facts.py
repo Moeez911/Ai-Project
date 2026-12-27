@@ -5,17 +5,19 @@ the thing is. We keep both, so the search page can answer "who is Batman?".
 """
 import re
 
-MAX_FACTS = 5
-MAX_FACT = 110      # letters. Longer rows are lists that nobody reads.
+MAX_FACTS = 40      # we save many, so we can answer "how tall is ...", but show only a few
+MAX_FACT = 250      # letters. Longer rows are lists that nobody reads.
+MAX_SHOWN = 5
+MAX_SHOWN_FACT = 110
 MAX_SUMMARY = 1500
 MAX_RELATED = 8
 MAX_MEANINGS = 8
 
 # Parts of an article that are not normal text: footnotes, sounds, hidden dates.
 _NOISE = "style, script, .reference, .noprint, .IPA, .respell, .ext-phonos, .geo-inline, .geo-default, [style*='display:none'], [style*='display: none']"
-# Rows of the box that say little about the thing itself.
+# Rows of the box that say little about the thing itself. We never show them by themselves.
 _DULL = {
-    "preceded by", "succeeded by", "president", "prime minister", "website", "official website", "signature", "motto",
+    "monarch", "coordinates", "listing", "native name", "years", "preceded by", "succeeded by", "president", "prime minister", "website", "official website", "signature", "motto",
     "anthem", "flag", "iso 3166 code", "calling code", "internet tld", "time zone", "date format", "drives on",
 }
 
@@ -37,7 +39,7 @@ def find_about(soup):
     short = article.select_one(".shortdescription")
     paragraphs = _first_paragraphs(article)
     summary = " ".join(filter(None, map(_text, paragraphs)))
-    many = re.search(r"\brefers? to:?$", summary) or (short and "same term" in short.get_text())
+    many = re.search(r"\brefers? to:?$", summary) or (short and re.search(r"same term|^name list", _text(short), re.IGNORECASE))
     return {
         "description": _text(short)[:200] or None if short else None,
         "summary": summary[:MAX_SUMMARY] or None,
@@ -59,20 +61,41 @@ def _first_paragraphs(article):
 
 
 def _facts(article):
-    """Return the first useful rows of the box: [["Created by", "Bob Kane, Bill Finger"], ...]"""
+    """Return the rows of the box: [["Created by", "Bob Kane, Bill Finger"], ...]
+
+    A row with a dot belongs to the title above it: "Population: 2023 census".
+    """
     box = article.select_one(".infobox")
-    facts = []
+    facts, title = [], ""
     for row in box.find_all("tr") if box else []:
         name, value = row.find("th"), row.find("td")
-        if name is None or value is None:
+        if name is None:
             continue
-        name, value = _text(name).strip(" •:"), _text(value)
-        if name.lower() in _DULL or not 1 < len(name) <= 30 or not 1 < len(value) <= MAX_FACT:
+        name = _text(name)
+        inside = name.startswith("•")
+        name = name.strip(" •:")
+        if not inside:
+            title = name
+        if value is None or value.find("table"):  # the rows of the small table come by themselves
+            continue
+        value = _text(value)
+        if inside and title and name.lower() not in _DULL:
+            name = f"{title}: {name}"
+        if not 1 < len(name) <= 60 or not 1 < len(value) <= MAX_FACT or name[0].isdigit():
             continue
         facts.append([name, value])
         if len(facts) == MAX_FACTS:
             break
     return facts
+
+
+def main_facts(facts):
+    """Return the few rows that are worth showing on the card."""
+    good = [
+        [name, value] for name, value in facts
+        if name.lower() not in _DULL and ": " not in name and len(name) <= 30 and len(value) <= MAX_SHOWN_FACT
+    ]
+    return good[:MAX_SHOWN]
 
 
 def _related(paragraphs):
@@ -107,6 +130,8 @@ def _text(tag):
             elif id(child) not in noise:
                 if child.name in ("li", "br") and "".join(pieces).strip():
                     pieces.append(", ")
+                if child.name == "div":
+                    pieces.append(" ")
                 read(child)
 
     read(tag)

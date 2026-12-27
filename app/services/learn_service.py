@@ -7,6 +7,7 @@ other page and adds it to the index. The next person finds it at once.
 It is not a search on Wikipedia. The robot only tries the address where an article
 with this name would be, such as /wiki/Batman, and it obeys robots.txt.
 """
+import difflib
 import logging
 import re
 import threading
@@ -19,6 +20,7 @@ from app.services.crawler import PoliteFetcher, Scope, main_address, make_soup, 
 from app.services.indexer import add_to_index
 from app.services.instant import find_instant
 from app.services.page_facts import find_about
+from app.services.questions import read_question
 from app.services.quick_answer import cut_sentences
 from app.services.text_processing import STOP_WORDS, is_urdu
 
@@ -43,12 +45,21 @@ _meanings = {}                  # topic -> ["Mercury (planet)", "Mercury (elemen
 
 # ---------- What is the question about? ----------
 
+def _tidy(query):
+    return " ".join((query or "").split()).rstrip("?!. ")
+
+
+def wanted_fact(query):
+    """Return the fact somebody asks for: "age" for "how old is Messi". None if it is no such question."""
+    return read_question(_tidy(query))[1]
+
+
 def find_topic(query):
-    """Return the name in a query: "Who is Batman?" is about "Batman". None if it is not a name."""
-    text = " ".join((query or "").split()).rstrip("?!. ")
+    """Return the name in a query: "How old is Batman?" is about "Batman". None if it is not a name."""
+    text = _tidy(query)
     if re.search(r'["“”<>\[\]{}|#/\\]|\b(?:OR|AND)\b', text) or find_instant(text):
         return None
-    topic = _QUESTION.sub("", text)
+    topic = read_question(text)[0] or _QUESTION.sub("", text)
     if not topic or len(topic) > 100 or len(topic.split()) > MAX_WORDS or not re.search(r"[^\W\d_]", topic):
         return None
     return None if topic.lower() in STOP_WORDS else topic
@@ -83,6 +94,8 @@ def _names_to_try(topic):
 
     words = topic.split()
     names = [(topic[:1].upper() + topic[1:], True), (big(words), True)]
+    if re.search(r" (?:e|ul|al|o) ", topic, re.IGNORECASE):  # Quaid-e-Azam is written with lines
+        names.insert(0, (re.sub(r"\b(E|Ul|Al|O)\b", lambda small: small[0].lower(), "-".join(big(words).split())), True))
     # "batman actors" has no article, but "Batman" has.
     important = [word for word in words if word.lower() not in STOP_WORDS]
     if len(important) > 1:
@@ -124,6 +137,10 @@ def learn(query, try_parts=True):
                 _not_found[topic.lower()] = time.monotonic()  # don't look for the whole topic again
             return {"status": "found", "title": page.title, "page_id": page.id}
         _not_found[topic.lower()] = time.monotonic()
+        page_id = _similar_page(topic)
+        if page_id:
+            _remember_name(topic, page_id)
+            return {"status": "found", "title": db.session.get(Page, page_id).title, "page_id": page_id}
         return {"status": "nothing"}
     finally:
         _one_reader.release()
@@ -161,6 +178,15 @@ def simple_words(page_id):
         _one_reader.release()
     summary = found[2]["summary"] if found and not found[2]["meanings"] else None
     return cut_sentences(summary) if summary else None
+
+
+def _similar_page(topic):
+    """Return the page whose title is nearly what was typed: "spidermn" is Spider-Man. None if there is none."""
+    pages = {}
+    for page_id, title in db.session.query(Page.id, Page.title).filter(Page.summary.isnot(None), Page.title.isnot(None)):
+        pages.setdefault(title.lower(), page_id)
+    close = difflib.get_close_matches(topic.lower(), pages, n=1, cutoff=0.85) if len(topic) > 4 else []
+    return pages[close[0]] if close else None
 
 
 def _address(name, language=None):

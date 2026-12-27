@@ -76,7 +76,7 @@ Before, if you searched "batman", nobody told you who he is. The fact finder rea
 
 1. **Who is it?** A short line, such as "DC Comics superhero".
 2. **Tell me more.** The paragraphs above the first heading.
-3. **The box on the right.** It takes the first 5 useful rows, such as "Created by: Bob Kane, Bill Finger". Boring rows, such as the website, are skipped.
+3. **The box on the right.** It saves up to 40 rows, such as "Created by: Bob Kane, Bill Finger". The card shows the first 5 useful ones. The others are for questions such as "currency of Japan".
 4. **Who are the friends?** The names those paragraphs link to.
 
 Some pages say "Mercury may refer to: a planet, a metal, a god". Then it writes down the choices.
@@ -91,7 +91,7 @@ A library can't have every book. If somebody asks for a book we don't have, the 
 4. He ties the name you typed to the page (`Alias`).
 5. While you read, he gets 4 related pages.
 
-If there is no such article, he remembers that for 10 minutes and doesn't run again. Only one runner runs at a time.
+If you made a spelling mistake ("batmann"), he looks for a saved page with nearly the same name. If there is no such article, he remembers that for 10 minutes and doesn't run again. Only one runner runs at a time.
 
 ### 2b. `app/services/media_parser.py`: the picture spotter
 
