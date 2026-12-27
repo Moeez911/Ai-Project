@@ -5,7 +5,7 @@
     {%- if answer.synonyms %}, also for {% for item in answer.synonyms %}{{ item.also|join(", ") }}{{ ", " if not loop.last }}{% endfor %}{% endif %}
   </p>
 {% endif %}
-{% if answer.suggestion and not answer.instant and not answer.quick %}
+{% if answer.suggestion and (answer.total or section == "search.results") and not answer.instant and not answer.quick %}
   <p class="suggestion">Did you mean <a href="{{ url_for(section, q=answer.suggestion) }}">{{ answer.suggestion }}</a>?</p>
 {% endif %}
 {% if answer.partial and answer.results and not answer.instant %}

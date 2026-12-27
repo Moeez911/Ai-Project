@@ -8,14 +8,14 @@
 {% endif %}
 {% if answer.quick %}
   {% set quick = answer.quick %}
-  <section class="surface quick" aria-label="Quick answer">
+  <section class="surface quick" aria-label="Answer">
     <div class="quick-top">
       <div>
         <h2 dir="auto"><a href="{{ quick.url }}">{{ quick.title }}</a></h2>
         {% if quick.description %}<p class="quick-kind" dir="auto">{{ quick.description }}</p>{% endif %}
         {% if quick.fact %}<p class="quick-fact" dir="auto"><span>{{ quick.fact[0] }}</span>{{ quick.fact[1] }}</p>{% endif %}
         {# "Simpler words" changes this text, see learn.js. #}
-        <p dir="auto" id="quick-text" aria-live="polite">{{ quick.text }}</p>
+        <p dir="auto" id="quick-text" class="quick-text" aria-live="polite">{{ quick.text }}</p>
       </div>
       {% if quick.image %}<img src="{{ quick.image }}" alt="" referrerpolicy="no-referrer">{% endif %}
     </div>
@@ -28,7 +28,7 @@
       </div>
     {% endif %}
     <p class="quick-foot">
-      <span>From {{ quick.host }}{% if learned %}. Our robot read it just now{% endif %}</span>
+      <span>From <a href="{{ quick.url }}">{{ quick.host }}</a>{% if learned %}. Our robot read it just now{% endif %}</span>
       {% if quick.can_be_simpler %}<button class="small-button" id="simpler" data-url="{{ url_for('api.simple', page_id=quick.page_id) }}" aria-pressed="false">Simpler words</button>{% endif %}
     </p>
   </section>

@@ -1,8 +1,9 @@
-{# The websites this person saved, as boxes and folders, and the window to add or change one. #}
+{# A shortcut is only for you: it does not change what the search finds.
+   The websites this person saved, as boxes and folders, and the window to add or change one. #}
 {% from "_macros.html" import icon, saved_box, cover %}
 {% set loose, folders = saved_sites|default([])|by_folder %}
 <section class="saved" id="saved" aria-labelledby="saved-title" data-order-url="{{ url_for('saved.order') }}">
-  <h2 id="saved-title" class="visually-hidden">Saved websites</h2>
+  <h2 id="saved-title" class="visually-hidden">Your shortcuts</h2>
   <ul data-boxes>
     {% for name, sites in folders.items() %}
       <li class="saved-folder" data-folder="{{ name }}">
@@ -14,7 +15,7 @@
     {% endfor %}
     {% for saved in loose %}{{ saved_box(saved) }}{% endfor %}
     <li>
-      <button class="saved-box saved-add" id="add-site"><span class="cover">{{ icon("plus") }}</span><span class="saved-name">Save website</span></button>
+      <button class="saved-box saved-add" id="add-site"><span class="cover">{{ icon("plus") }}</span><span class="saved-name">Add shortcut</span></button>
     </li>
   </ul>
   {% for name, sites in folders.items() %}
@@ -27,12 +28,12 @@
 
 <dialog class="window" id="site-window" aria-labelledby="site-window-title">
   <form method="post" action="{{ url_for('saved.save') }}" data-save-url="{{ url_for('saved.save') }}">
-    <h2 id="site-window-title">Save a website</h2>
+    <h2 id="site-window-title">Add shortcut</h2>
     <div id="site-url-row">
       <label class="form-label" for="site-url">Website address</label>
       <input class="form-control" id="site-url" name="url" placeholder="youtube.com" maxlength="2048" required autocomplete="off" inputmode="url">
     </div>
-    <label class="form-label" for="site-name">Name (you can leave this empty)</label>
+    <label class="form-label" for="site-name">Name</label>
     <input class="form-control" id="site-name" name="name" placeholder="YouTube" maxlength="60" autocomplete="off" dir="auto">
     <label class="form-label" for="site-folder">Folder (you can leave this empty)</label>
     <input class="form-control" id="site-folder" name="folder" placeholder="Videos" maxlength="40" autocomplete="off" list="folder-names" dir="auto">

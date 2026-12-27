@@ -7,8 +7,10 @@ from urllib.parse import parse_qs, unquote, urljoin, urlsplit, urlunsplit
 
 MAX_PER_PAGE = 100
 MAX_CAPTION = 500
+MAX_CONTEXT = 300
 MAX_URL_LENGTH = 2048
 SMALLEST_SIDE = 80  # smaller pictures are icons, flags and buttons
+_SIZE = re.compile(r"(?:w|h|width|height|resize|fit|quality|q|dpr|auto|crop|format|fm)=", re.IGNORECASE)
 VIDEO_FILES = (".mp4", ".webm", ".ogv", ".ogg", ".mov")  # what a browser can play by itself
 
 # Link texts that say nothing about the video. The page title is used instead.
@@ -26,14 +28,17 @@ def find_media(content, page_url):
 
 
 def picture_key(url):
-    """Return the same text for every size of one Wikipedia picture.
+    """Return the same text for every size of one picture. Different photos keep different texts.
 
     .../thumb/a/ab/Cat.jpg/250px-Cat.jpg and .../thumb/a/ab/Cat.jpg/500px-Cat.jpg
     are both .../a/ab/Cat.jpg
     """
     if "/thumb/" in url:
-        return url.replace("/thumb/", "/", 1).rpartition("/")[0]
-    return url
+        url = url.replace("/thumb/", "/", 1).rpartition("/")[0]
+    parts = urlsplit(url)
+    # ?w=300 and ?resize=... only say how big the picture must be.
+    query = "&".join(part for part in parts.query.split("&") if part and not _SIZE.match(part))
+    return f"{parts.netloc.lower()}{unquote(parts.path)}?{query}"
 
 
 def words_in_file_name(url):
@@ -51,10 +56,22 @@ def _images(content, page_url):
         width, height = _size(tag.get("width")), _size(tag.get("height"))
         if url is None or any(side and side < SMALLEST_SIDE for side in (width, height)):
             continue
-        caption = _join(tag.get("alt"), _text_beside(tag))
+        alt, beside = _join(tag.get("alt")), _join(_text_beside(tag))
+        caption = beside or alt
         if not caption and not width:
             continue  # nothing says what it is or how big it is, so it is probably decoration
-        yield {"kind": "image", "url": url, "caption": caption, "width": width, "height": height}
+        yield {
+            "kind": "image", "url": url, "caption": caption, "alt": alt if alt != caption and alt else None,
+            "context": _context(tag), "width": width, "height": height,
+        }
+
+
+def _context(tag):
+    """Return the heading above a picture and the text of the paragraph or list item it is in."""
+    heading = tag.find_previous(["h1", "h2", "h3", "h4"])
+    around = tag.find_parent(["p", "li", "td"])
+    texts = [part.get_text(" ", strip=True) for part in (heading, around) if part]
+    return _join(*texts)[:MAX_CONTEXT] or None
 
 
 def _sharp_copy(tag):

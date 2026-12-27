@@ -12,24 +12,20 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the content</a>
-  <button class="menu-button" id="menu-button" aria-label="Show the menu" title="Show the menu" aria-expanded="false" aria-controls="sidebar">{{ icon("sidebar") }}</button>
-  {% include "_sidebar.html" %}
-  <div class="page">
-    {% block topbar %}
-      <header class="topbar">{% include "_search_form.html" %}</header>
-    {% endblock %}
-    <main id="main" tabindex="-1">
-      {% for kind, message in get_flashed_messages(with_categories=true) %}
-        <div class="alert alert-{{ kind }}" role="status">{{ message }}</div>
-      {% endfor %}
-      {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
-      {% block content %}{% endblock %}
-    </main>
-  </div>
-  {% include "_bottom_bar.html" %}
-  {% block palette %}{% include "_palette.html" %}{% endblock %}
+  {% include "_header.html" %}
+  {% block search %}
+    <div class="search-bar"><div class="wide">{% include "_search_box.html" %}</div></div>
+  {% endblock %}
+  <main id="main" class="wide" tabindex="-1">
+    {% for kind, message in get_flashed_messages(with_categories=true) %}
+      <div class="alert alert-{{ kind }}" role="status">{{ message }}</div>
+    {% endfor %}
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-foot wide"><a href="{{ url_for('site_requests.form') }}">Suggest a site</a></footer>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
-  <script src="{{ url_for('static', filename='palette.js') }}"></script>
+  <script src="{{ url_for('static', filename='searchbox.js') }}"></script>
   <script src="{{ url_for('static', filename='voice.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>

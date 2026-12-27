@@ -1,0 +1,14 @@
+{# Shown on Images and Videos when there is nothing. #}
+{% from "_macros.html" import result_card %}
+{% if answer.total %}
+  <div class="surface empty"><p>There are only {{ last_page }} pages of results. <a href="{{ url_for(section, q=query) }}">Go to page 1</a></p></div>
+{% else %}
+  {% if learn %}{% include "_learning.html" %}{% endif %}
+  <section class="surface no-answer" id="no-answer">
+    <h2>{{ nothing }}</h2>
+    {% if web_results %}<p>This page may help:</p>{% endif %}
+    {% if not web_results %}{% include "_elsewhere.html" %}{% endif %}
+  </section>
+  {% set saved = saved_ids() %}
+  {% for result in web_results %}{{ result_card(result, query, highlight, saved.get(result.url)) }}{% endfor %}
+{% endif %}

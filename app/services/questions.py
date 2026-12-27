@@ -62,8 +62,14 @@ _QUESTIONS = [(re.compile(pattern, re.IGNORECASE), fact) for pattern, fact in [
     (rf"where{_IS} {_THE}(?P<topic>.+)", "place"),
     (rf"who (?:invented|created|made|founded|started|discovered|designed|wrote|directed) {_THE}(?P<topic>.+)", "maker"),
     (rf"who (?:plays|acts|starred) in {_THE}(?P<topic>.+)", "actors"),
-    (rf"how to (?:make|cook|bake|play) {_THE}(?P<topic>.+)", "nothing"),
+    (rf"(?:how (?:to|do i|do you|can i|can you)|steps to) [a-z]+ {_THE}(?P<topic>.+)", "nothing"),
 ]]
+
+# For these facts the first sentences about something do not help: only the fact itself is an answer.
+EXACT_FACTS = {
+    "age", "born", "died", "height", "population", "area", "capital", "currency", "religion", "president", "prime minister",
+    "wife", "children", "parents", "net worth", "ceo", "actors",
+}
 
 
 def read_question(text):

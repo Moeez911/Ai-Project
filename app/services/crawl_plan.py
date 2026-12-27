@@ -49,12 +49,55 @@ TRAVEL_PLACES = """
     Pakistan Lahore Islamabad Karachi Hunza Istanbul Dubai Mecca London Paris Rome New_York_City Tokyo
 """.split()
 
+# Pages that explain how to do something, or that answer what students ask. The robot starts at each
+# of these, so they are always in the index, and follows a few links from there.
+# Before you add a website: read its robots.txt and its terms, and look if it wants to be read.
+HOW_TO_PAGES = """
+    https://docs.python.org/3/tutorial/index.html
+    https://docs.python.org/3/tutorial/inputoutput.html
+    https://docs.python.org/3/using/windows.html
+    https://docs.python.org/3/library/pathlib.html
+    https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Event_bubbling
+    https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Events
+    https://developer.mozilla.org/en-US/docs/Web/API/Event/stopPropagation
+    https://support.microsoft.com/en-us/windows/apps/change-default-apps-in-windows
+    https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/common-file-name-extensions-in-windows
+    https://support.microsoft.com/en-us/windows/experience/fileexplorer/file-explorer-in-windows
+    https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell
+    https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging
+    https://git-scm.com/book/en/v2/Git-Branching-Branch-Management
+    https://git-scm.com/book/en/v2/Git-Basics-Undoing-Things
+    https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository
+""".split()
+
+# Books on Wikibooks: free to copy, and its robots.txt lets us read them.
+BOOK_PAGES = """
+    Minecraft/Planks Minecraft/Logs Minecraft/Stick Minecraft/Crafting Minecraft/First_Day Minecraft/Redstone
+    Minecraft/A_Guide_to_Redstone Minecraft/Furnace Minecraft/Bed Minecraft/Armour Minecraft/Chest
+    Minecraft/How_To_Build_a_Nether_Portal Minecraft/How_To_Brew Minecraft/Zombie Minecraft/Creeper
+    How_to_Survive_in_Minecraft/Day_1 How_to_Survive_in_Minecraft/Nether
+    Simple_Guide_to_Minecraft/Survival_Tutorials Simple_Guide_to_Minecraft/Controls Minecraft_resource_gathering/Wood
+    C++_Programming/Operators/Pointers C++_Programming/Operators/Pointers/Smart_Pointers C++_Programming/STL
+    C++_Programming/Operators/Arrays C++_Programming/Classes C++_Programming/Exception_Handling
+""".split()
+
+# Longer articles about computer science. Simple English Wikipedia has little about these.
+COMPUTER_TOPICS = """
+    Synchronization_(computer_science) Virtual_memory Operating_system Process_(computing) Thread_(computing) Deadlock_(computer_science)
+    Semaphore_(programming) Paging Memory_management Scheduling_(computing) C++ Smart_pointer Pointer_(computer_programming)
+    Standard_Template_Library Sequence_container_(C++) Data_structure Algorithm Database SQL Git Python_(programming_language)
+    JavaScript Computer_network Recursion_(computer_science) Object-oriented_programming
+""".split()
+
 DEFAULT_SEEDS = [
     *(f"https://simple.wikipedia.org/wiki/{topic}" for topic in WIKI_TOPICS),
     # quote() writes Urdu letters the way they stand in a web address: %D9%84...
     *(f"https://ur.wikipedia.org/wiki/{quote(topic)}" for topic in URDU_TOPICS),
     *(f"https://commons.wikimedia.org/wiki/Category:Videos_of_{topic}" for topic in VIDEO_TOPICS),
     *(f"https://en.wikivoyage.org/wiki/{place}" for place in TRAVEL_PLACES),
+    *HOW_TO_PAGES,
+    *(f"https://en.wikibooks.org/wiki/{page}" for page in BOOK_PAGES),
+    *(f"https://en.wikipedia.org/wiki/{topic}" for topic in COMPUTER_TOPICS),
     "https://www.nasa.gov/",
     "https://science.nasa.gov/",
     "https://theconversation.com/global",
@@ -70,6 +113,11 @@ DEFAULT_SEEDS = [
 
 # The most pages to take from each site. Simple English Wikipedia has no limit, so it gets the rest.
 SITE_LIMITS = {
+    "en.wikipedia.org": 40,
+    # Small on purpose: only the guides above and a few pages they link to.
+    "en.wikibooks.org": 35,
+    "support.microsoft.com": 10,
+    "git-scm.com": 10,
     "ur.wikipedia.org": 500,
     "en.wikivoyage.org": 200,
     "medlineplus.gov": 200,

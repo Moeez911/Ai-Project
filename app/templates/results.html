@@ -4,23 +4,26 @@
 {% block content %}
 <h1 class="visually-hidden">Search results</h1>
 <div class="column" {% if page == 1 %}data-remember="{{ query }}"{% endif %}>
-  <div class="tabs-row">{% include "_tabs.html" %}{% include "_filters.html" %}</div>
-  {% if answer.learn and not learned %}{% include "_learning.html" %}{% endif %}
   {% include "_answers.html" %}
+  {% if answer.learn and not learned %}{% with quiet = answer.state != "none" %}{% include "_learning.html" %}{% endwith %}{% endif %}
+  {% if answer.state == "none" %}{% include "_no_answer.html" %}{% endif %}
   {% set saved = saved_ids() %}
   {% if answer.results %}
-    {% include "_summary.html" %}
+    <div class="summary-row">
+      <div>{% include "_summary.html" %}</div>
+      {% include "_filters.html" %}
+    </div>
     {% for result in answer.results %}
       {# The box above already shows this page. #}
       {% if not answer.quick or answer.quick.page_id != result.page_id %}{{ result_card(result, query, highlight, saved.get(result.url)) }}{% endif %}
       {# The pictures and videos come after the third result, so the best pages stay on top. #}
       {% if loop.index == 3 or (loop.last and loop.index < 3) %}{% include "_media_rows.html" %}{% endif %}
     {% endfor %}
-    {% if not answer.quick and not answer.instant %}{% include "_related.html" %}{% endif %}
+    {% include "_related.html" %}
   {% else %}
     <div id="nothing-found">
       {% include "_summary.html" %}
-      {% if not answer.meanings %}{% include "_nothing_found.html" %}{% endif %}
+      {% if not answer.meanings and not answer.instant %}{% include "_nothing_found.html" %}{% endif %}
     </div>
     {% include "_media_rows.html" %}
   {% endif %}

@@ -1,5 +1,7 @@
 """Inverted index (Member B)."""
+import hashlib
 import logging
+import re
 import sys
 import threading
 import time
@@ -13,6 +15,7 @@ from app.models import Media, MediaPosting, Page, Posting, Term, db
 from app.services.media_search import build_media_rows
 from app.services.pagerank import compute_pagerank
 from app.services.text_processing import tokenize_with_positions
+from app.services.topics import subject_of
 
 logger = logging.getLogger(__name__)
 
@@ -28,8 +31,11 @@ TITLE_GAP = 1000
 BATCH_SIZE = 20_000
 
 
-def index_page(title, content):
-    """Return ({term: term_freq}, {term: [positions]}) for one page."""
+def index_page(title, content, url=""):
+    """Return ({term: term_freq}, {term: [positions]}) for one page.
+
+    A manual is found by the name of its subject too: every page of the Minecraft book is about Minecraft.
+    """
     frequencies = Counter()
     positions = defaultdict(list)
 
@@ -39,11 +45,17 @@ def index_page(title, content):
 
     last_position = max((spots[-1] for spots in positions.values()), default=0)
     title_start = last_position + TITLE_GAP
-    for token, position in tokenize_with_positions(title):
+    for token, position in tokenize_with_positions(f"{title or ''} {subject_of(url)}"):
         frequencies[token] += TITLE_WEIGHT
         positions[token].append(title_start + position)
 
     return frequencies, positions
+
+
+def content_key(content):
+    """Return a short text that is equal for two pages with the same words. None for a very short page."""
+    words = re.findall(r"\w+", (content or "").lower())
+    return hashlib.sha1(" ".join(words).encode()).hexdigest() if len(words) >= 40 else None
 
 
 def rebuild_index():
@@ -89,7 +101,8 @@ def _add_page(page_id):
         db.session.query(Term).filter(part).update({Term.doc_freq: Term.doc_freq - 1}, synchronize_session=False)
 
     page = db.session.get(Page, page_id)
-    frequencies, positions = index_page(page.title, page.content)
+    frequencies, positions = index_page(page.title, page.content, page.url)
+    page.content_key = content_key(page.content)
     words = list(frequencies)
     term_ids = {}
     for start in range(0, len(words), 500):  # SQLite does not like very long questions
@@ -158,9 +171,9 @@ def _rebuild():
     doc_freq = Counter()
     posting_rows = []
     page_rows = []
-    for page_id, title, content in db.session.query(Page.id, Page.title, Page.content):
-        frequencies, positions = index_page(title, content)
-        page_rows.append({"id": page_id, "word_count": sum(frequencies.values())})
+    for page_id, title, content, url in db.session.query(Page.id, Page.title, Page.content, Page.url):
+        frequencies, positions = index_page(title, content, url)
+        page_rows.append({"id": page_id, "word_count": sum(frequencies.values()), "content_key": content_key(content)})
         for term, term_freq in frequencies.items():
             if term not in term_ids:
                 term_ids[term] = next(new_ids)

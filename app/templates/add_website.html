@@ -1,15 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Add a website - Mini Search Engine{% endblock %}
+{% block title %}Suggest a site - Mini Search Engine{% endblock %}
 {% block content %}
-<h1>Add a website to search</h1>
+<h1>Suggest a site</h1>
+{% if not current_user %}
+  <section class="surface add-website">
+    <p>Log in to suggest a website. Our administrator reviews suggestions before adding them to the search index.</p>
+    <a class="btn btn-primary" href="{{ url_for('auth.login', next=url_for('site_requests.form')) }}">Sign in</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('auth.register') }}">Register</a>
+  </section>
+{% else %}
 <form class="surface add-website" method="post" action="{{ url_for('site_requests.add') }}">
   <label class="form-label" for="website-url">Website address</label>
   <div class="add-row">
     <input class="form-control" id="website-url" name="url" value="{{ url or '' }}" placeholder="https://www.example.com" maxlength="2048" required inputmode="url" autocomplete="off">
     <button class="btn btn-primary">Send</button>
   </div>
-  <p class="form-text">An admin looks at it first. After a yes, our robot reads the website and you can search it.</p>
+  <p class="form-text">Our administrator reviews suggestions before adding them to the search index. To keep a website only for yourself, use "Add shortcut" on the home page.</p>
 </form>
+{% endif %}
 {% if requests %}
   <section class="surface mt-4">
     <h2>Websites you asked for</h2>

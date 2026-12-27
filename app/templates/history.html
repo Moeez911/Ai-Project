@@ -10,13 +10,18 @@
     </form>
   {% endif %}
 </div>
+{% if current_user.save_history is sameas false %}<p class="summary">New searches are not saved. You can change this in <a href="{{ url_for('search.settings') }}">Settings</a>.</p>{% endif %}
 {% if searches %}
   <ul class="surface history">
     {% for search in searches %}
       <li>
-        <a href="{{ url_for('search.results', q=search.query) }}">{{ icon("history") }}<span>{{ search.query }}</span></a>
+        <a href="{{ url_for({'images': 'search.images', 'videos': 'search.videos'}.get(search.category, 'search.results'), q=search.query) }}">{{ icon("history") }}<span>{{ search.query }}</span></a>
+        <small>{{ {"images": "Images", "videos": "Videos"}.get(search.category, "All") }}</small>
         <small>{{ "{:,}".format(search.results_count) }} result{{ "" if search.results_count == 1 else "s" }}</small>
         <time datetime="{{ search.created_at }}">{{ search.created_at }}</time>
+        <form method="post" action="{{ url_for('search.delete_search', search_id=search.id) }}">
+          <button class="head-button" aria-label="Delete {{ search.query }}" title="Delete">{{ icon("close") }}</button>
+        </form>
       </li>
     {% endfor %}
   </ul>

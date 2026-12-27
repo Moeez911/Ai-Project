@@ -20,3 +20,16 @@ def add_missing_columns():
                 kind = column.type.compile(db.engine.dialect)
                 db.session.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {kind}'))
     db.session.commit()
+
+
+def add_missing_indexes():
+    """Make the indexes an old database does not have yet.
+
+    They are compared by their columns, because the names change with every re-index.
+    """
+    inspector = inspect(db.engine)
+    for table in db.metadata.sorted_tables:
+        existing = [tuple(index["column_names"]) for index in inspector.get_indexes(table.name)]
+        for index in table.indexes:
+            if tuple(column.name for column in index.columns) not in existing:
+                index.create(db.engine)

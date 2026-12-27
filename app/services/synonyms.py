@@ -48,6 +48,11 @@ university college
 exam test
 maths math mathematics
 lesson tutorial
+make craft create build
+recipe crafting
+erase delete remove
+propagation bubbling
+folder directory
 begin start
 end finish
 big large huge
@@ -109,6 +114,7 @@ computer pc laptop
 phone telephone smartphone mobile
 internet web
 website webpage
+app application
 programme program
 code programming
 function method

@@ -1,0 +1,239 @@
+[
+  {
+    "query": "How to make a door in Minecraft",
+    "expected": "A page that tells how to make a door",
+    "good": [
+      "/(Wooden_)?Doors?$"
+    ],
+    "related": [
+      "wikibooks\\.org/wiki/(Minecraft|How_to_Survive|Simple_Guide)/(First_Day|Crafting|A_Guide_to_Redstone|Redstone)$",
+      "wikibooks\\.org/wiki/(Minecraft/Planks|Minecraft_resource_gathering/Wood)$"
+    ],
+    "answer": false,
+    "gap": "No website that lets robots in has the recipe. The best page we have only says that doors are made of planks."
+  },
+  {
+    "query": "Minecraft wooden door recipe",
+    "expected": "A page that tells how to make a door",
+    "good": [
+      "/(Wooden_)?Doors?$"
+    ],
+    "related": [
+      "wikibooks\\.org/wiki/(Minecraft|How_to_Survive|Simple_Guide)/(First_Day|Crafting)$",
+      "wikibooks\\.org/wiki/(Minecraft/Planks|Minecraft_resource_gathering/Wood)$"
+    ],
+    "answer": false,
+    "gap": "No website that lets robots in has the recipe. The best page we have only says that doors are made of planks."
+  },
+  {
+    "query": "How to open a file in Windows",
+    "expected": "Microsoft: File Explorer. Not a Python manual",
+    "good": [
+      "support\\.microsoft\\.com/.*/file-explorer-in-windows"
+    ],
+    "related": [
+      "support\\.microsoft\\.com/"
+    ],
+    "answer": true
+  },
+  {
+    "query": "How to change the default application in Windows",
+    "expected": "Microsoft: change default apps",
+    "good": [
+      "support\\.microsoft\\.com/.*/change-default-apps"
+    ],
+    "related": [
+      "support\\.microsoft\\.com/"
+    ],
+    "answer": true
+  },
+  {
+    "query": "How to show file extensions in Windows",
+    "expected": "Microsoft: file name extensions",
+    "good": [
+      "support\\.microsoft\\.com/.*file-name-extensions"
+    ],
+    "related": [
+      "support\\.microsoft\\.com/"
+    ],
+    "answer": true
+  },
+  {
+    "query": "CR7",
+    "expected": "Cristiano Ronaldo",
+    "good": [
+      "wikipedia\\.org/wiki/Cristiano_Ronaldo$"
+    ],
+    "related": [
+      "/(Lionel_Messi|Real_Madrid|Manchester_United|Al_Nassr|Portugal|Juventus|UEFA|FIFA|Association_football|Ballon|Neymar|Premier_League)"
+    ],
+    "answer": true
+  },
+  {
+    "query": "Cristiano Ronaldo",
+    "expected": "Cristiano Ronaldo",
+    "good": [
+      "wikipedia\\.org/wiki/Cristiano_Ronaldo$"
+    ],
+    "related": [
+      "/(Lionel_Messi|Real_Madrid|Manchester_United|Al_Nassr|Portugal|Juventus|UEFA|FIFA|Association_football|Ballon|Neymar|Premier_League)"
+    ],
+    "answer": true
+  },
+  {
+    "query": "Minecraft",
+    "expected": "The article or the official website",
+    "good": [
+      "wikipedia\\.org/wiki/Minecraft$",
+      "minecraft\\.net"
+    ],
+    "related": [
+      "wikibooks\\.org/wiki/(Minecraft|How_to_Survive|Simple_Guide)"
+    ],
+    "answer": true
+  },
+  {
+    "query": "Minecraft door tutorial",
+    "expected": "A page that tells how to make a door",
+    "good": [
+      "/(Wooden_)?Doors?$"
+    ],
+    "related": [
+      "wikibooks\\.org/wiki/(Minecraft|How_to_Survive|Simple_Guide)/(First_Day|Crafting|A_Guide_to_Redstone|Redstone)$",
+      "wikibooks\\.org/wiki/(Minecraft/Planks|Minecraft_resource_gathering/Wood)$"
+    ],
+    "answer": false,
+    "gap": "No website that lets robots in has the recipe. The best page we have only says that doors are made of planks."
+  },
+  {
+    "query": "Minecraft crafting recipes",
+    "expected": "The Minecraft guide about crafting",
+    "good": [
+      "wikibooks\\.org/wiki/Minecraft/Crafting$"
+    ],
+    "related": [
+      "wikibooks\\.org/wiki/(Minecraft|How_to_Survive|Simple_Guide)",
+      "wikipedia\\.org/wiki/Minecraft$"
+    ],
+    "answer": null
+  },
+  {
+    "query": "C++ pointers",
+    "expected": "A page about pointers in C++",
+    "good": [
+      "wiki/C(\\+\\+|%2B%2B)_Programming/Operators/Pointers$",
+      "wiki/Pointer_\\(computer_programming\\)"
+    ],
+    "related": [
+      "wiki/C(\\+\\+|%2B%2B)",
+      "wiki/Smart_pointer"
+    ],
+    "answer": null
+  },
+  {
+    "query": "C++ smart pointers",
+    "expected": "A page about smart pointers",
+    "good": [
+      "wiki/C(\\+\\+|%2B%2B)_Programming/Operators/Pointers/Smart_Pointers$",
+      "wiki/Smart_pointer"
+    ],
+    "related": [
+      "wiki/C(\\+\\+|%2B%2B)",
+      "wiki/Pointer_"
+    ],
+    "answer": null
+  },
+  {
+    "query": "C++ vectors",
+    "expected": "A page about the standard containers of C++",
+    "good": [
+      "wiki/C(\\+\\+|%2B%2B)_Programming/STL",
+      "wiki/Sequence_container"
+    ],
+    "related": [
+      "wiki/C(\\+\\+|%2B%2B)",
+      "wiki/Standard_Template_Library"
+    ],
+    "answer": null
+  },
+  {
+    "query": "JavaScript event propagation",
+    "expected": "MDN: event bubbling, or stopPropagation",
+    "good": [
+      "developer\\.mozilla\\.org/.*/(Event_bubbling|stopPropagation)$"
+    ],
+    "related": [
+      "developer\\.mozilla\\.org/.*/(Event|Events|Document_Object_Model|EventTarget)(/|$)",
+      "nodejs\\.org/api/events"
+    ],
+    "answer": null
+  },
+  {
+    "query": "Python read text file",
+    "expected": "The Python tutorial about input and output",
+    "good": [
+      "docs\\.python\\.org/3/(tutorial/inputoutput|library/(io|pathlib))\\.html"
+    ],
+    "related": [
+      "docs\\.python\\.org/3/(library/(filesys|fileinput|csv)|builtins/functions)\\.html"
+    ],
+    "answer": null
+  },
+  {
+    "query": "Git create a new branch",
+    "expected": "The Git book: branches",
+    "good": [
+      "git-scm\\.com/book/en/v2/Git-Branching"
+    ],
+    "related": [
+      "git-scm\\.com",
+      "wikipedia\\.org/wiki/Git$"
+    ],
+    "answer": null
+  },
+  {
+    "query": "Process synchronization",
+    "expected": "Synchronization in computer science",
+    "good": [
+      "wikipedia\\.org/wiki/Synchronization_\\(computer_science\\)"
+    ],
+    "related": [
+      "wikipedia\\.org/wiki/(Data_synchronization|Semaphore|Deadlock|Thread_|Process_|Operating_system|Mutual|Lock_|Monitor)"
+    ],
+    "answer": null
+  },
+  {
+    "query": "Virtual memory in operating systems",
+    "expected": "Virtual memory",
+    "good": [
+      "wikipedia\\.org/wiki/Virtual_memory$"
+    ],
+    "related": [
+      "wikipedia\\.org/wiki/(Memory_|Operating_system|Paging|Page_)"
+    ],
+    "answer": null
+  },
+  {
+    "query": "How to install Python on Windows",
+    "expected": "The Python manual about Windows",
+    "good": [
+      "docs\\.python\\.org/3/using/windows\\.html"
+    ],
+    "related": [
+      "docs\\.python\\.org/3/(using|installing|extending/windows)",
+      "wiki/Python_\\("
+    ],
+    "answer": true
+  },
+  {
+    "query": "\"process synchronization\"",
+    "expected": "Pages with exactly these words",
+    "good": [
+      "wikipedia\\.org/wiki/Synchronization_\\(computer_science\\)"
+    ],
+    "related": [
+      "wikipedia\\.org/wiki/(Data_synchronization|Semaphore|Deadlock|Thread_|Process_|Operating_system|Mutual|Lock_|Monitor)"
+    ],
+    "answer": null
+  }
+]

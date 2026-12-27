@@ -4,46 +4,18 @@ function localTime(text) {
   return text ? new Date(text).toLocaleString() : "";
 }
 
-// Menu buttons: remember what the person picked, so the next page looks the same.
+// Light or dark. The button in the header and the buttons in Settings remember what the person picked.
+function setTheme(theme) {
+  if (theme) localStorage.setItem("theme", theme);
+  else localStorage.removeItem("theme"); // the same as the computer
+  page.dataset.bsTheme = theme || computerTheme();
+}
 document.getElementById("theme-button").addEventListener("click", () => {
-  page.dataset.bsTheme = page.dataset.bsTheme === "dark" ? "light" : "dark";
-  localStorage.setItem("theme", page.dataset.bsTheme);
+  setTheme(page.dataset.bsTheme === "dark" ? "light" : "dark");
 });
-
-const menuButton = document.getElementById("menu-button"); // the small button that shows the menu
-const hideButton = document.getElementById("sidebar-button"); // the button inside the menu that hides it
-
-function setMenu(state) {
-  page.dataset.menu = state;
-  localStorage.setItem("menu", state);
-  menuButton.setAttribute("aria-expanded", state === "open");
+for (const button of document.querySelectorAll("[data-theme]")) {
+  button.addEventListener("click", () => setTheme(button.dataset.theme));
 }
-
-function toggleMenu() {
-  const opening = page.dataset.menu === "closed";
-  setMenu(opening ? "open" : "closed");
-  // The button that was clicked is now hidden, so move the keyboard to the other one.
-  (opening ? hideButton : menuButton).focus();
-}
-
-menuButton.setAttribute("aria-expanded", page.dataset.menu === "open");
-menuButton.addEventListener("click", toggleMenu);
-hideButton.addEventListener("click", toggleMenu);
-
-// On a phone, a tap next to the menu hides it.
-document.querySelector(".page").addEventListener("click", () => {
-  if (innerWidth < 768 && page.dataset.menu === "open") setMenu("closed");
-});
-
-// Press / to jump to the search box, unless you are already typing somewhere.
-document.addEventListener("keydown", (event) => {
-  const box = document.querySelector(".search-box input, .home .palette input");
-  const busy = document.activeElement.matches("input, textarea, select") || document.querySelector("dialog[open]");
-  if (event.key !== "/" || event.ctrlKey || event.metaKey || busy || !box) return;
-  event.preventDefault();
-  box.focus();
-  box.select();
-});
 
 // Every window (<dialog>) closes with its own button or with a click on the dark area around it.
 document.addEventListener("click", (event) => {
@@ -109,6 +81,16 @@ for (const form of document.querySelectorAll("form[data-busy]")) {
 // Admin page: ask for the crawl jobs every 3 seconds.
 const table = document.getElementById("jobs");
 
+const REPORT_WORDS = {
+  found: "addresses found", new: "new", updated: "updated", same_page: "same page twice", robots: "blocked by robots.txt",
+  language: "other language", no_text: "without text", error: "errors",
+};
+
+function jobReport(report) {
+  if (!report) return "";
+  return Object.entries(REPORT_WORDS).filter(([name]) => report[name]).map(([name, words]) => `${report[name]} ${words}`).join(", ");
+}
+
 function jobRow(job) {
   const row = document.createElement("tr");
   const cells = [
@@ -116,6 +98,7 @@ function jobRow(job) {
     job.seed_urls.join("\n"),
     job.error ? `${job.status}: ${job.error}` : job.status,
     `${job.pages_crawled} / ${job.max_pages}`,
+    jobReport(job.report),
     localTime(job.started_at),
     localTime(job.finished_at),
   ];

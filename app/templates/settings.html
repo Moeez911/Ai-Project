@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Settings - Mini Search Engine{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<section class="surface setting">
+  <h2>Search history</h2>
+  <form method="post" action="{{ url_for('search.save_history_setting') }}">
+    <label class="setting-line"><input class="form-check-input" type="checkbox" name="save" value="on" {% if current_user.save_history is not sameas false %}checked{% endif %}>
+      <span>Remember what I search for on All, Images and Videos</span></label>
+    <p class="form-text">Only you can see your searches. When this is off, new searches are not saved. Old ones stay until you delete them.</p>
+    <button class="btn btn-primary">Save</button>
+    <a class="btn btn-outline-primary" href="{{ url_for('search.history') }}">See my history</a>
+  </form>
+</section>
+<section class="surface setting">
+  <h2>Colours</h2>
+  <div class="setting-line" role="group" aria-label="Colours">
+    <button class="btn btn-outline-primary" data-theme="light">Light</button>
+    <button class="btn btn-outline-primary" data-theme="dark">Dark</button>
+    <button class="btn btn-outline-primary" data-theme="">Same as my computer</button>
+  </div>
+</section>
+<section class="surface setting">
+  <h2>Account</h2>
+  <p>You are signed in as <strong>{{ current_user.username }}</strong>.</p>
+  <form method="post" action="{{ url_for('auth.logout') }}"><button class="btn btn-outline-primary">Log out</button></form>
+</section>
+{% endblock %}

@@ -17,9 +17,11 @@ from bs4 import BeautifulSoup
 
 from app.config import Config
 from app.models import CrawlJob, Link, Media, Page, db, utc_now
+from app.services.extract import find_main, find_title, readable_text, remove_link_rows, remove_noise
 from app.services.indexer import rebuild_index
 from app.services.media_parser import find_media
 from app.services.page_facts import find_about
+from app.services.practice_sites import is_practice_site
 from app.services.safe_requests import make_session
 
 logger = logging.getLogger(__name__)
@@ -45,8 +47,11 @@ WIKI_WORK_PAGES = re.compile(
     # The same on Urdu Wikipedia: special, talk, user, project, file, template, help, category, module, portal.
     r"|خاص|تبادلۂ_خیال[^:]*|صارف|منصوبہ|ویکیپیڈیا|فائل|سانچہ|معاونت|زمرہ|ماڈیول|باب):", re.IGNORECASE
 )
-# The name of the website at the end of every title. Without it the titles say more.
-SITE_NAME = re.compile(r" [-–—|] (?:[^-–—|]*(?:Wikipedia|ویکیپیڈیا)[^-–—|]*|Wikimedia Commons|Books to Scrape - Sandbox)$")
+# Names of websites that find_title() cannot recognise by the address. Without them the titles say more.
+SITE_NAME = re.compile(
+    r"(?: [-–—|] |: )(?:[^-–—|:]*(?:Wikipedia|ویکیپیڈیا|Wikivoyage)[^-–—|:]*|Wikimedia Commons|MDN|MedlinePlus|U\.S\. Geological Survey"
+    r"|Python [\d.]+ documentation|NASA Science|Microsoft Support|Wikibooks[^-–—|:]*)$| \(U\.S\. National Park Service\)$"
+)
 
 
 # ---------- URLs ----------
@@ -83,9 +88,10 @@ def is_wiki_work_page(url):
 
 
 def is_search_page(url):
-    """Return True for the results page of a website's own search. It has nothing new in it."""
+    """Return True for a website's own search page, or a list of all its words. They have nothing new in them."""
     parts = urlsplit(url)
-    return "search" in parts.path.lower().split("/") or bool(
+    path = parts.path.lower()
+    return "search" in path.split("/") or "/genindex" in path or "/py-modindex" in path or path == "/3/contents.html" or bool(
         re.search(r"(^|&)(s|q|search|query|keywords)=", parts.query)
     )
 
@@ -123,28 +129,45 @@ def make_soup(response):
 
 def parse_page(soup, url):
     """Return (title, clean text, list of full link URLs, pictures and videos). This takes the soup apart."""
-    title = " ".join(soup.title.get_text().split()) if soup.title else ""
-    title = SITE_NAME.sub("", title).removeprefix("Category:")
+    title = SITE_NAME.sub("", find_title(soup, url)).removeprefix("Category:")
+    if urlsplit(url).netloc == "en.wikibooks.org" and "/" in title:
+        book, _, chapter = title.partition("/")  # "Minecraft/Planks" reads better as "Planks (Minecraft)"
+        title = f"{chapter.rpartition('/')[2]} ({book})"
+    main = find_main(soup)
 
-    # The article on Wikipedia. The links around it go to 300 other languages.
-    article = soup.select_one("#mw-content-text")
-
-    # Collect the links first, because many of them are in the menu we remove next.
-    links = [resolve_url(url, tag["href"]) for tag in (article or soup).find_all("a", href=True)]
+    # Collect the links first, because many of them are in the menu we remove next. On Wikipedia
+    # only the links in the article count: those around it go to 300 other languages.
+    is_article = main.get("id") == "mw-content-text"
+    links = [resolve_url(url, tag["href"]) for tag in (main if is_article else soup).find_all("a", href=True)]
     links = list(dict.fromkeys(link for link in links if link))
 
-    for tag in soup.select("title, script, style, nav, footer, [role=navigation], .mw-editsection, .reference"):
+    remove_noise(main)
+    if is_article:
+        remove_link_rows(main)
+    for tag in main.select("title, footer"):
         tag.decompose()
-    # If the page says which part is the main part, leave out the menus around it.
-    main = article or soup.select_one("main, [role=main]")
-    content = main if main and main.get_text(strip=True) else soup
-    return title[:500], content.get_text(" ", strip=True), links, find_media(content, url)
+    media = find_media(main, url)
+
+    # The box of facts goes to the end. People can still find its words, but it is not the start of the text.
+    facts = [readable_text(box) for box in main.select(".infobox, .infobox_v2, .notion")]
+    for box in main.select(".infobox, .infobox_v2, .notion"):
+        if not box.decomposed:
+            box.decompose()
+    text = "\n".join(part for part in (readable_text(main), *facts) if part)
+    return title[:500], text, links, media
 
 
 def is_known_language(html):
     """Read <html lang="...">. Our word cleaner knows English and Urdu. No lang counts as English."""
     match = re.search(rb"<html\b[^>]*?\slang\s*=\s*[\"']?([a-zA-Z]+)", html[:5000])
     return match is None or match[1].lower() in (b"en", b"ur")
+
+
+def sent_on_to(html, url):
+    """Return the address that a "Redirecting..." page sends its visitors to, or None for a normal page."""
+    match = re.search(rb"<meta\b[^>]*http-equiv\s*=\s*[\"']?refresh[^>]*?url\s*=\s*[\"']?([^\"'>\s]+)", html[:20000], re.IGNORECASE)
+    target = resolve_url(url, match[1].decode("utf-8", "ignore")) if match else None
+    return target if target and normalize_url(target, "") != normalize_url(url, "") else None
 
 
 def main_address(html, url):
@@ -184,6 +207,7 @@ class PoliteFetcher:
         self.robots = {}      # site -> RobotFileParser
         self.site_delay = {}  # host -> seconds, when robots.txt asks for longer than ours
         self.last_request = {}  # host -> time of the last request
+        self.counts = Counter()  # why pages were not read, for the report of the crawl
 
     def seconds_to_wait(self, host):
         """Return how long until we may ask this host again."""
@@ -238,10 +262,16 @@ class PoliteFetcher:
         """Return (final URL, response) for an HTML page, or None if it must be skipped."""
         # We follow redirects ourselves, so each new address gets the same checks.
         for _ in range(MAX_REDIRECTS + 1):
+            if is_practice_site(url):
+                self.counts["practice"] += 1
+                logger.info("Skipped, a practice website: %s", url)
+                return None
             if not scope.contains(url):
+                self.counts["outside"] += 1
                 logger.info("Skipped, outside the seed folders: %s", url)
                 return None
             if not self.allowed(url):
+                self.counts["robots"] += 1
                 logger.info("Skipped, robots.txt says no: %s", url)
                 return None
             try:
@@ -254,18 +284,23 @@ class PoliteFetcher:
                         url = scope.prefer_https(url)
                         continue
                     if response.status_code != 200:
+                        self.counts["error"] += 1
                         logger.warning("Skipped, status %s: %s", response.status_code, url)
                         return None
                     if "text/html" not in response.headers.get("Content-Type", "").lower():
+                        self.counts["not_html"] += 1
                         logger.info("Skipped, not HTML: %s", url)
                         return None
                     if not download(response):
+                        self.counts["error"] += 1
                         logger.warning("Skipped, too big or too slow: %s", url)
                         return None
                     return url, response
             except requests.RequestException as error:
+                self.counts["error"] += 1
                 logger.warning("Skipped, could not load %s: %s", url, error)
                 return None
+        self.counts["error"] += 1
         logger.warning("Skipped, too many redirects: %s", url)
         return None
 
@@ -283,6 +318,9 @@ def save_page(job_id, url, depth, response, scope):
     if page is None:
         page = Page(url=url)
         db.session.add(page)
+    elif not content and page.content:
+        logger.warning("No text found, so the saved text stays: %s", url)
+        return links
     page.title = title
     page.content = content
     page.word_count = len(content.split())
@@ -343,6 +381,8 @@ def create_job(seed_urls, max_pages=100, max_depth=3, delay_seconds=None, starte
         url = resolve_url(line, "")
         if url is None:
             raise ValueError(f"Not a web page address: {line}")
+        if is_practice_site(url):
+            raise ValueError(f"{url} is a practice website with made-up pages, so we don't read it")
         seeds.append(url)
     if not seeds:
         raise ValueError("Give at least one seed URL")
@@ -425,6 +465,8 @@ def _crawl(job, site_limits):
     saved = set()    # every URL this job has saved
     saved_from = Counter()  # host -> how many pages this job saved from it
     redirects = {}   # old URL -> the URL it sent us to
+    counts = fetcher.counts
+    known = {url for (url,) in db.session.query(Page.url)}  # pages from older crawls
 
     def add(number, url, depth):
         key = normalize_url(url, "")
@@ -453,7 +495,12 @@ def _crawl(job, site_limits):
         if fetched is None:
             continue
         final_url, response = fetched
+        target = sent_on_to(response.content, final_url)
+        if target:  # this page has no text of its own
+            add(number, target, depth)
+            continue
         if not is_known_language(response.content):
+            counts["language"] += 1
             logger.info("Skipped, not in English or Urdu: %s", final_url)
             continue
         main_url = scope.prefer_https(main_address(response.content, final_url))
@@ -463,13 +510,18 @@ def _crawl(job, site_limits):
         if page_url != asked_url:
             redirects[asked_url] = page_url
         if page_url in saved:
+            counts["same_page"] += 1
             continue
         seen.add(page_url)
         saved.add(page_url)
         saved_from[host] += 1
 
         links = save_page(job_id, page_url, depth, response, scope)
+        counts["updated" if page_url in known else "new"] += 1
+        if not db.session.query(Page.word_count).filter_by(url=page_url).scalar():
+            counts["no_text"] += 1
         job.pages_crawled = len(saved)
+        job.report = {"found": len(seen), "sites": dict(saved_from), **counts}
         # Saved after every page: progress is live, and the database is never
         # locked while we wait for the next page.
         db.session.commit()

@@ -33,16 +33,16 @@ def search_pages():
       - {name: page, in: query, type: integer, default: 1}
       - {name: site, in: query, type: string, description: "Only this website, such as nasa.gov"}
       - {name: topic, in: query, type: string, description: "Only this topic, such as space"}
+      - {name: s, in: query, type: string, description: "The snapshot of page 1, so that page 2 continues the same list"}
     responses:
       200: {description: "results, total, last_page, quick, instant, filters and more"}
       400: {description: The query or the page number is wrong}
     """
     query, page = _read_search()
     site, topic = request.args.get("site"), request.args.get("topic")
-    answer = search(query, page, PER_PAGE, site, topic)
-    answer["last_page"] = count_pages(answer["total"], PER_PAGE)
+    answer = search(query, page, PER_PAGE, site, topic, request.args.get("s"))
     if page == 1 and not site and not topic:
-        history_service.save_search(query, answer["total"], g.user.id if g.user else None)
+        history_service.save_search(query, answer["total"], g.user)
     return jsonify(answer)
 
 
@@ -54,14 +54,21 @@ def learn():
     parameters:
       - {name: q, in: query, type: string, required: true, description: "What to read about, such as batman"}
     responses:
-      200: {description: "status: found, meanings, nothing or busy. Search again if it is found or meanings"}
+      200: {description: "status: found, meanings, nothing or busy. has_answer: true only if there is now a new answer to the question"}
       400: {description: The query is wrong}
     """
     query, _ = _read_search()
-    have = search(query)
-    answer = learn_service.learn(query, try_parts=have["partial"] or have["total"] < 3)
+    before = search(query)
+    answer = learn_service.learn(query, try_parts=before["partial"] or before["total"] < 3)
     if answer["status"] == "found":
         learn_service.learn_more_in_background(current_app._get_current_object(), answer["page_id"])
+    # Saving a page is not the same as having an answer, so search again and look.
+    after = search(query)
+    answer["state"] = after["state"]
+    answer["has_answer"] = bool(after["quick"]) and (after["quick"] != before["quick"])
+    answer["new_results"] = after["total"] - before["total"]
+    answer["images"] = search_images(query)["total"]
+    answer["videos"] = search_videos(query)["total"]
     return jsonify(answer)
 
 
@@ -113,7 +120,8 @@ def videos():
 
 
 def _media_answer(search_media, per_page):
-    answer = search_media(*_read_search(), per_page)
+    # Not saved in the history: only a search that somebody makes on the website is.
+    answer = search_media(*_read_search(), per_page, request.args.get("s"))
     answer["last_page"] = count_pages(answer["total"], per_page)
     return jsonify(answer)
 
@@ -126,10 +134,10 @@ def suggest():
     parameters:
       - {name: q, in: query, type: string, description: The letters typed so far}
     responses:
-      200: {description: "suggestions with kind, title, url, image and host"}
+      200: {description: "suggestions with kind, title, url, image and host. The first is a search for what was typed"}
     """
     # Not saved in the history, because this runs on every letter.
-    return jsonify(suggestions=get_suggestions(request.args.get("q", "")[:MAX_QUERY_LENGTH]))
+    return jsonify(suggestions=get_suggestions(request.args.get("q", "")[:MAX_QUERY_LENGTH], g.user))
 
 
 @api_bp.get("/preview/<int:page_id>")
@@ -184,7 +192,7 @@ def crawl():
           type: object
           required: [seed_urls]
           properties:
-            seed_urls: {type: array, items: {type: string}, example: ["https://quotes.toscrape.com/"]}
+            seed_urls: {type: array, items: {type: string}, example: ["https://docs.python.org/3/"]}
             max_pages: {type: integer, default: 100}
             max_depth: {type: integer, default: 3}
             delay_seconds: {type: number, default: 1}

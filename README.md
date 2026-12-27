@@ -34,7 +34,7 @@ Open http://localhost:5000. You should see the search page. `seed.py` adds 30 sa
 
 ## Crawl real websites
 
-Log in as `admin`, open **Admin**, paste a seed URL such as `https://quotes.toscrape.com/`, and click **Start crawl**. When the job says `done`, the new pages can be found a moment later.
+Log in as `admin`, open **Admin**, paste a seed URL such as `https://docs.python.org/3/`, and click **Start crawl**. When the job says `done`, the new pages can be found a moment later.
 
 For the full crawl of 3,500 pages, which takes a bit more than an hour:
 
@@ -43,11 +43,18 @@ python scripts/seed.py --users-only
 python scripts/crawl.py
 ```
 
-It reads Simple English Wikipedia, videos on Wikimedia Commons, Wikivoyage, NASA, The Conversation, Global Voices, the US National Park Service, USGS, MedlinePlus, MDN, the Python and Node.js docs, and Urdu Wikipedia. To add a topic, write its Wikipedia name in `WIKI_TOPICS` in `app/services/crawl_plan.py`. To add a website, put its address in `DEFAULT_SEEDS` there.
+It reads Simple English Wikipedia, videos on Wikimedia Commons, Wikivoyage, NASA, The Conversation, Global Voices, the US National Park Service, USGS, MedlinePlus, MDN, the Python and Node.js docs, Microsoft Support (3 Windows guides), the Git book, Wikibooks (Minecraft and C++), 40 pages of English Wikipedia about computer science, and Urdu Wikipedia. To add a topic, write its Wikipedia name in `WIKI_TOPICS` in `app/services/crawl_plan.py`. To add a website, put its address in `DEFAULT_SEEDS` there.
 
 It also adds about 80 famous websites, such as YouTube and Daraz, from the list in `app/services/famous_sites.py`. Those are not crawled: we save only the address and one sentence written by hand.
 
-**Already have an older copy?** Keep your database. Run `git pull`, then `pip install -r requirements.txt`, then `python scripts/crawl.py`. The new tables are added by themselves, pages you already have are updated, and your users stay. The new pages, pictures and videos can be found when it prints `Index built`.
+**Already have an older copy?** Keep your database. Run `git pull`, then `pip install -r requirements.txt`, then `python scripts/crawl.py`. The new tables, columns and database indexes are added by themselves, pages you already have are updated, and your users stay. The new pages, pictures and videos can be found when it prints `Index built`.
+
+**Is the practice bookshop still in your database?** Older crawls read books.toscrape.com, which has made-up books. The first command only counts those pages. The second makes a copy of the database and then deletes them:
+
+```
+python scripts/clean_practice_pages.py
+python scripts/clean_practice_pages.py --delete
+```
 
 The full crawl starts again by itself when the last one is a week old. The website must be running for that. Write `WEEKLY_CRAWL=false` in `.env` to turn it off.
 
@@ -60,6 +67,28 @@ Search for `batman`, even if no saved page is about him. The robot opens the Wik
 A word with more than one meaning, such as `mercury`, gives a choice. Questions such as `how old is messi`, `capital of france` or `who founded microsoft` show the fact in big letters, if it is in the fact box of the article. **Simpler words** on the answer shows the same thing in easy English.
 
 The robot only opens the article with the name you typed. It does not use another search engine, so it cannot find everything that Google can.
+
+Questions such as `how to show file extensions in windows` show the steps from a page that really tells how. If no page does, the search says so and shows the page that comes closest.
+
+Short names work too: `cr7` finds Cristiano Ronaldo. The list is in `app/services/aliases.py`. Start with `!w` or `!yt` to open the same search on Wikipedia or YouTube.
+
+## Is the search good?
+
+```
+python scripts/report_card.py
+```
+
+It asks 20 questions and shows which first results are right. How to add a question is in [docs/TESTING.md](docs/TESTING.md).
+
+## Documents
+
+| Document | What is in it |
+| --- | --- |
+| [docs/AUDIT.md](docs/AUDIT.md) | Every problem that was reported: the cause, the fix and the test |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How a search goes from box to page: ranking, answers and the design |
+| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | What made it slow, and times before and after |
+| [docs/CRAWLING.md](docs/CRAWLING.md) | Which websites we read, their rules, and the numbers of our crawl |
+| [docs/TESTING.md](docs/TESTING.md) | The tests, the report card and what does not work yet |
 
 ## JSON API
 

@@ -3,10 +3,9 @@
 {% block title %}{{ query }} - Videos - Mini Search Engine{% endblock %}
 {% block content %}
 <h1 class="visually-hidden">Video results</h1>
-{% include "_tabs.html" %}
 {% include "_summary.html" %}
-{% if not answer.results %}{% include "_nothing_found.html" %}{% endif %}
-<div class="tiles tiles-wide" data-more>
+{% if not answer.results %}{% with nothing = "No videos yet." %}{% include "_no_media.html" %}{% endwith %}{% endif %}
+<div {% if page == 1 %}data-remember="{{ query }}"{% endif %} class="tiles tiles-wide" data-more>
   {% for video in answer.results %}{{ video_tile(video) }}{% endfor %}
 </div>
 {% include "_pagination.html" %}
@@ -15,4 +14,5 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='media.js') }}"></script>
 <script src="{{ url_for('static', filename='results.js') }}"></script>
+<script src="{{ url_for('static', filename='learn.js') }}"></script>
 {% endblock %}

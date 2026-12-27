@@ -3,7 +3,10 @@
 A Wikipedia article starts with a box of facts and then says in one sentence what
 the thing is. We keep both, so the search page can answer "who is Batman?".
 """
+import copy
 import re
+
+from app.services.extract import find_intro, find_main, is_link_row, page_description, remove_noise
 
 MAX_FACTS = 40      # we save many, so we can answer "how tall is ...", but show only a few
 MAX_FACT = 250      # letters. Longer rows are lists that nobody reads.
@@ -14,7 +17,7 @@ MAX_RELATED = 8
 MAX_MEANINGS = 8
 
 # Parts of an article that are not normal text: footnotes, sounds, hidden dates.
-_NOISE = "style, script, .reference, .noprint, .IPA, .respell, .ext-phonos, .geo-inline, .geo-default, [style*='display:none'], [style*='display: none']"
+_NOISE = "style, script, .reference, .noprint, .IPA, .respell, .ext-phonos, .geo-inline, .geo-default, .hatnote, .metadata, .mw-empty-elt, [style*='display:none'], [style*='display: none']"
 # Rows of the box that say little about the thing itself. We never show them by themselves.
 _DULL = {
     "monarch", "coordinates", "listing", "native name", "years", "preceded by", "succeeded by", "president", "prime minister", "website", "official website", "signature", "motto",
@@ -32,9 +35,14 @@ def find_about(soup):
     """
     article = soup.select_one("#mw-content-text")
     if article is None:
-        tag = soup.select_one("meta[name=description], meta[property='og:description']")
-        text = " ".join((tag.get("content") or "").split()) if tag else ""
-        return {"description": None, "summary": text[:MAX_SUMMARY] or None, "facts": [], "related": [], "meanings": []}
+        own_words = page_description(soup)
+        main = copy.copy(find_main(soup))  # a copy, because parse_page() still needs the menus for their links
+        remove_noise(main)
+        return {
+            "description": own_words[:200] if own_words else None,
+            "summary": (find_intro(main) or own_words or "")[:MAX_SUMMARY] or None,
+            "facts": [], "related": [], "meanings": [],
+        }
 
     short = article.select_one(".shortdescription")
     paragraphs = _first_paragraphs(article)
@@ -55,7 +63,7 @@ def _first_paragraphs(article):
     for tag in article.find_all(["p", "h2"]):
         if tag.name == "h2":
             break
-        if tag.find_parent("table") is None and tag.get_text(strip=True):
+        if tag.find_parent("table") is None and tag.get_text(strip=True) and not is_link_row(tag):
             found.append(tag)
     return found
 

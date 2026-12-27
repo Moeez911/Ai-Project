@@ -1,0 +1,6 @@
+{# We looked and have no answer. Say so, and help people on. #}
+<section class="surface no-answer" id="no-answer" aria-label="No answer">
+  <h2>We don't have a guide for this yet.</h2>
+  {% if answer.nearest %}<p>The nearest page we have: <a href="{{ answer.nearest.url }}" dir="auto">{{ answer.nearest.title }}</a> <span class="quiet">{{ answer.nearest.host }}</span></p>{% endif %}
+  {% include "_elsewhere.html" %}
+</section>

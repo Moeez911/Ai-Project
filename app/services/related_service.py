@@ -1,47 +1,59 @@
-"""Related searches, shown below the results (Member C)."""
-import math
-from collections import Counter
+"""Related searches, shown below the results (Member C).
 
-from app.models import Page, Term, db
-from app.services.text_processing import WORD_PIECE, tokenize
+Every one is the name of something real: a page we have that is about nearly the same thing. We
+never glue a word to what was typed, and never say that something is popular.
+"""
+from app.models import Page, db
+from app.services.text_processing import tokenize
+from app.services.topics import subject_of
+from app.services.understand import understand
 
-WORDS_TO_READ = 300  # the start of a page says what it is about
-MIN_LETTERS = 4
+MAX_LETTERS = 60
+PAGES_TO_READ = 30
 
 
 def related_searches(query, page_ids, limit=6):
-    """Return the query with one extra word each time, best word first.
+    """Return at most `limit` names. page_ids are the results, best first.
 
-    A good extra word is on many of the pages we found, but on few pages in
-    general. This is the idea of TF-IDF. A word in a title counts 3 times. Words
-    on nearly all the pages we found are menu words like "next", so we skip them.
-    The extra word comes from a page that
-    matched, so a related search always finds something.
+    First come the things that the best pages link to in their first lines, if we have a page
+    about them. Then the titles of other results that share a word with the query.
     """
-    pages = db.session.query(Page.title, Page.content).filter(Page.id.in_(page_ids)).all()
-    typed = set(tokenize(query))
-    found_on = Counter()   # stem -> how many of these pages have it
-    in_titles = Counter()  # stem -> how many of these titles have it
-    spellings = {}         # stem -> the real words, because "machin" is not a word
-    for title, content in pages:
-        text = f"{title or ''} {' '.join((content or '').split()[:WORDS_TO_READ])}"
-        stems_here = set()
-        for word in WORD_PIECE.findall(text.lower()):
-            stems = tokenize(word)
-            if len(word) >= MIN_LETTERS and word.isalpha() and stems and stems[0] not in typed:
-                stems_here.add(stems[0])
-                spellings.setdefault(stems[0], Counter())[word] += 1
-        found_on.update(stems_here)
-        in_titles.update(stems_here.intersection(tokenize(title)))
+    understood = understand(query)
+    typed = {term for group in understood.groups for term in group.all_terms()}
+    if not typed or not page_ids:
+        return []
+    rows = db.session.query(Page.id, Page.title, Page.url, Page.related).filter(Page.id.in_(page_ids[:PAGES_TO_READ]))
+    pages = {row.id: row for row in rows}
+    best = [pages[page_id] for page_id in page_ids[:PAGES_TO_READ] if page_id in pages]
 
-    total = db.session.query(db.func.count(Page.id)).scalar()
-    too_common = 0.8 * len(pages) if len(pages) > 3 else len(pages) + 1
-    useful = Counter({
-        stem: count + 2 * in_titles[stem] for stem, count in found_on.items() if count < too_common
-    })
-    # Ask the index about the 200 most common words only, to keep the question short.
-    candidates = [stem for stem, _ in useful.most_common(200)]
-    rows = db.session.query(Term.term, Term.doc_freq).filter(Term.term.in_(candidates))
-    scores = {stem: useful[stem] * math.log(1 + total / doc_freq) for stem, doc_freq in rows}
-    best = sorted(scores, key=lambda stem: (-scores[stem], stem))[:limit]
-    return [f"{query} {spellings[stem].most_common(1)[0][0]}" for stem in best]
+    linked = []
+    for page in best[:3]:
+        if typed & set(tokenize(page.title)):  # the page is about it, and does not only mention it
+            linked += page.related or []
+    titles = [
+        page.title for page in best
+        if page.title and typed & set(tokenize(page.title)) and _fits_subject(page.url, typed)
+    ]
+    # Take turns, so that both kinds have a chance.
+    names = [name for pair in zip(_we_have(linked)[:limit] + [None] * limit, titles + [None] * limit) for name in pair if name]
+
+    seen, chosen = {frozenset(typed), frozenset(tokenize(query))}, []
+    for name in names:
+        words = frozenset(tokenize(name))
+        if words and words not in seen and len(name) <= MAX_LETTERS:
+            seen.add(words)
+            chosen.append(name)
+    return chosen[:limit]
+
+
+def _fits_subject(url, typed):
+    """A page of the Python manual is only related if somebody asked about Python."""
+    subject = set(tokenize(subject_of(url)))
+    return not subject or bool(subject & typed)
+
+
+def _we_have(names):
+    """Keep the names of which we have a page, so that every related search finds something."""
+    names = list(dict.fromkeys(names))[:60]
+    known = {title for (title,) in db.session.query(Page.title).filter(Page.title.in_(names))}
+    return [name for name in names if name in known]

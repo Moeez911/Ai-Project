@@ -8,14 +8,13 @@ site_requests_bp = Blueprint("site_requests", __name__)
 
 
 def show_form(url="", error=None):
-    return render_template(
-        "add_website.html", requests=site_request_service.get_my_requests(g.user.id), url=url, error=error
-    )
+    requests = site_request_service.get_my_requests(g.user.id) if g.user else []
+    return render_template("add_website.html", requests=requests, url=url, error=error)
 
 
 @site_requests_bp.get("/add-website")
-@login_required
 def form():
+    """Everybody may read how it works. Only people who are logged in get the form."""
     return show_form()
 
 
@@ -27,7 +26,7 @@ def add():
         site_request_service.add_request(typed, g.user.id)
     except ValueError as error:
         return show_form(typed, error), 400
-    flash("Thank you! The website is added after an admin says yes.", "success")
+    flash("Thank you! Our administrator looks at it before it is added to the search.", "success")
     return redirect(url_for("site_requests.form"))
 
 

@@ -1,0 +1,6 @@
+{# Links that leave our website. We never read those pages ourselves. #}
+{% if elsewhere %}
+  <div class="filters">
+    {% for place in elsewhere %}<a class="filter" href="{{ place.url }}" rel="noopener noreferrer">Search on {{ place.name }}</a>{% endfor %}
+  </div>
+{% endif %}

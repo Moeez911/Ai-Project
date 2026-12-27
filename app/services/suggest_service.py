@@ -1,25 +1,41 @@
 """Suggestions while somebody types (Member B). It runs on every letter, so it must be quick."""
 from app.models import Media, Page, db
+from app.services import history_service
 from app.services.famous_sites import read_sites
 from app.services.instant import find_instant
 from app.services.media_search import first_images
 from app.services.topics import host_of
 
 MAX_SUGGESTIONS = 8
-MAX_SITES = 3
-MAX_IMAGES = 2
+MAX_SITES = 2
+MAX_IMAGES = 1
 
 
-def get_suggestions(typed):
-    """Return at most 8 dicts with kind, title, url, image and host, best first."""
+def get_suggestions(typed, user=None):
+    """Return at most 8 dicts with kind, title, url, image and host.
+
+    The first is always a search for exactly what was typed. Then come a sum, a famous website,
+    searches (kind "query") and pages. Only this person's own searches and searches that
+    several people made are used, see history_service.py.
+    """
     typed = " ".join((typed or "").split())
     if not typed:
         return []
-    found = _instant(typed) + _sites(typed)
+    found = [_item("search", typed, None)] + _instant(typed) + _sites(typed) + _searches(typed, user)
     images = _images(typed) if len(typed) > 2 else []
-    room = MAX_SUGGESTIONS - len(found) - len(images)
+    room = max(MAX_SUGGESTIONS - len(found) - len(images), 0)
     known = {item["url"].rstrip("/") for item in found if item["url"]}
-    return found + _pages(typed, room, known) + images
+    return (found + _pages(typed, room, known) + images)[:MAX_SUGGESTIONS]
+
+
+def _searches(typed, user):
+    own = history_service.own_searches(user.id, typed) if user and user.save_history is not False else []
+    names = {}
+    for kind, queries in (("history", own), ("query", history_service.common_searches(typed))):
+        for query in queries:
+            if query.lower() != typed.lower():
+                names.setdefault(query.lower(), _item(kind, query, None))
+    return list(names.values())[:3]
 
 
 def _instant(typed):

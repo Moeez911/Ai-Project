@@ -1,6 +1,7 @@
 """People ask for a website, an admin says yes or no (Member A)."""
 from app.models import Page, SiteRequest, db
 from app.services.crawler import create_job, normalize_url, resolve_url, start_in_background
+from app.services.practice_sites import is_practice_site
 from app.services.safe_requests import check_public_address
 
 MAX_WAITING = 5  # for one person, so nobody can fill the admin's list
@@ -16,6 +17,8 @@ def add_request(typed, user_id):
     url = resolve_url(typed, "") if typed else None
     if url is None or any(letter.isspace() for letter in url):
         raise ValueError("Type a web address, such as https://example.com/")
+    if is_practice_site(url):
+        raise ValueError("That is a practice website with made-up pages, so we don't add it")
 
     if db.session.query(Page.id).filter(Page.url == normalize_url(url, ""), Page.crawled_at.isnot(None)).first():
         raise ValueError("This page is already in the search")
@@ -61,7 +64,7 @@ def reject(request_id):
 def get_approved_urls():
     """Return the approved websites. The weekly crawl reads them again."""
     rows = db.session.query(SiteRequest.url).filter_by(status="approved").order_by(SiteRequest.id)
-    return list(dict.fromkeys(url for (url,) in rows))
+    return list(dict.fromkeys(url for (url,) in rows if not is_practice_site(url)))
 
 
 def _decide(request_id, status):

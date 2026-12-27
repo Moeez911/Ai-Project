@@ -5,7 +5,7 @@ const Listener = window.SpeechRecognition || window.webkitSpeechRecognition;
 for (const button of Listener ? document.querySelectorAll("[data-voice]") : []) {
   button.hidden = false;
   const form = button.closest("form");
-  const input = form.querySelector("input");
+  const input = form.querySelector("input[name=q]");
   let listener = null; // empty when we are not listening
 
   button.addEventListener("click", () => {
