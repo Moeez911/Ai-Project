@@ -13,7 +13,12 @@ def client(app):
 
 
 def test_people_must_log_in_first(app):
-    assert "/login" in app.test_client().get("/add-website").headers["Location"]
+    visitor = app.test_client()
+    page = visitor.get("/add-website").text
+    assert "Log in to suggest a website. Our administrator reviews suggestions before adding them to the search index." in page
+    assert 'href="/login?next=/add-website"' in page and 'href="/register"' in page
+    assert 'action="/add-website"' not in page  # no form that would not work
+    assert "/login" in visitor.post("/add-website", data={"url": "example.com"}).headers["Location"]
 
 
 def test_the_page_opens(client):

@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Log in - Mini Search Engine{% endblock %}
-{% block topbar %}{% endblock %}
+{% block title %}Sign in - Mini Search Engine{% endblock %}
+{% block search %}{% endblock %}
 {% block content %}
 <form method="post" class="surface form-box">
-  <h1>Log in</h1>
+  <h1>Sign in</h1>
   <label class="form-label mt-3" for="username">Username</label>
   <input class="form-control" id="username" name="username" value="{{ request.form.username }}" autocomplete="username" required autofocus>
   <label class="form-label mt-3" for="password">Password</label>
   <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
-  <button class="btn btn-primary w-100 mt-4">Log in</button>
+  <button class="btn btn-primary w-100 mt-4">Sign in</button>
   <p class="mt-3">New here? <a href="{{ url_for('auth.register') }}">Register</a></p>
 </form>
 {% endblock %}

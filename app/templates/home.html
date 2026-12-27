@@ -1,16 +1,12 @@
 {% extends "base.html" %}
 {% from "_macros.html" import logo %}
-{% block topbar %}{% endblock %}
+{% block search %}{% endblock %}
 {% block content %}
 <div class="home">
   {{ logo() }}
   <h1>Mini Search Engine</h1>
-  {% include "_tabs.html" %}
-  <div id="palette" data-suggest-url="{{ url_for('api.suggest') }}" class="palette" {% if current_user %}data-history-url="{{ url_for('api.history') }}"{% endif %}>
-    {% include "_palette_box.html" %}
-  </div>
+  {% with autofocus = true %}{% include "_search_box.html" %}{% endwith %}
   {% include "_saved.html" %}
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='saved.js') }}"></script>{% endblock %}
-{% block palette %}{# It is already on the page. #}{% endblock %}

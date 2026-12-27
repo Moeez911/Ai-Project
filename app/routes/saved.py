@@ -43,10 +43,11 @@ def change(site_id):
     try:
         name = validate_site_name(request.form.get("name"))
         folder = validate_folder(request.form.get("folder"))
+        url = validate_site_url(request.form["url"]) if request.form.get("url") else None  # empty keeps the old one
+        if current_owner():
+            saved_service.change_site(current_owner(), site_id, name, folder, url)
     except ValueError as error:
         return _answer(400, "danger", str(error))
-    if current_owner():
-        saved_service.change_site(current_owner(), site_id, name, folder)
     return redirect(url_for("search.home"))
 
 

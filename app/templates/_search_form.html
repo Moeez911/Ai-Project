@@ -1,7 +1,0 @@
-{% from "_macros.html" import icon %}
-<form class="search-box" action="{{ url_for(section) }}" role="search">
-  <input type="search" name="q" value="{{ query }}" maxlength="200" required autocomplete="off"
-         aria-label="Search" dir="auto" placeholder="Search anything" {% if autofocus %}autofocus{% endif %}>
-  {% include "_voice_button.html" %}
-  <button class="search-button" aria-label="Search" title="Search">{{ icon("search") }}</button>
-</form>

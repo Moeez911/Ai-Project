@@ -2,6 +2,7 @@
 from flask import g, render_template
 
 from app.services import auth_service, history_service
+from app.services.elsewhere import links
 from app.utils.highlight import highlight
 
 RESULT = {
@@ -10,7 +11,7 @@ RESULT = {
     "why": {
         "matched": [{"word": "moon", "count": 1, "meaning_of": None}, {"word": "lunar", "count": 2, "meaning_of": "moon"}],
         "parts": [{"label": "Words", "points": 0.7}, {"label": "Links", "points": 0.2}],
-        "held_back": False,
+        "held_back": None,
     },
 }
 PANEL = {"searches": [], "other_ways": [], "sites": []}
@@ -52,23 +53,25 @@ def test_filters_keep_each_other_and_the_page_links(app):
 
 def test_nothing_found_helps_people_on(app):
     closest = {**RESULT, "why": None}
-    page = show(app, {"similar": ["moon landing"], "closest": [closest]})
-    assert "Nothing matches" in page
+    page = show(app, {"similar": ["moon landing"], "closest": [closest], "state": "none", "nearest": closest}, elsewhere=links("a & b"))
+    assert "We don&#39;t have a guide for this yet." in page or "We don't have a guide for this yet." in page
+    assert "https://en.wikipedia.org/w/index.php?search=a+%26+b" in page  # written safely for an address
+    assert "https://www.youtube.com/results?search_query=a+%26+b" in page and "https://www.google.com/search?q=a+%26+b" in page
     assert ">moon landing</a>" in page
     assert "The closest pages" in page and page.count("<article") == 1
-    assert "Add a website to search" in page
+    assert "Suggest a site" in page
 
 
 def test_a_sum_without_pages_is_not_an_empty_search(app):
     page = show(app, {"instant": {"kind": "sum", "input": "2 + 2", "result": "4"}})
-    assert "Nothing matches" not in page
+    assert "have a guide" not in page
 
 
 def test_people_can_clear_their_history(app):
     client = app.test_client()
     assert client.post("/history/clear").status_code == 302  # to the login page
     for name in ("sara", "omar"):
-        history_service.save_search("python", 1, auth_service.register(name, "secret1").id)
+        history_service.save_search("python", 1, auth_service.register(name, "secret1"))
     client.post("/login", data={"username": "sara", "password": "secret1"})
     client.post("/history/clear")
     assert history_service.get_history(1) == []

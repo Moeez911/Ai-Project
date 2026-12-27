@@ -1,7 +1,8 @@
-// "We don't know this yet, so we read about it", and "Simpler words" (Member C)
+// Our robot looks for an answer while you wait, and "Simpler words" (Member C)
 
 const learning = document.getElementById("learning");
-const nothing = document.getElementById("nothing-found");
+const noAnswer = document.getElementById("no-answer");
+const nothingFound = document.getElementById("nothing-found");
 
 // Show the results again, now with the new page in them. `learned` tells the server
 // that this is not a new search, and stops us from asking a second time.
@@ -11,31 +12,45 @@ function showLearned() {
   location.replace(address);
 }
 
-async function learn() {
+// An answer came while somebody was already reading. Offer it in its place, above the results.
+function offerAnswer() {
+  const button = document.createElement("button");
+  button.className = "btn btn-primary";
+  button.textContent = "We found an answer. Show it";
+  button.addEventListener("click", showLearned);
+  learning.replaceChildren(button);
   learning.hidden = false;
-  if (nothing) nothing.hidden = true; // don't say "nothing found" while we are still looking
-  let status = "nothing";
+}
+
+async function learn() {
+  const quiet = "quiet" in learning.dataset; // there are results already, so nobody has to wait
+  const want = learning.dataset.want;        // results, images or videos
+  if (!quiet) {
+    learning.hidden = false;
+    // Don't say "we don't have it" while we are still looking.
+    if (noAnswer) noAnswer.hidden = true;
+    if (nothingFound) nothingFound.hidden = true;
+  }
+  let found = {};
   try {
     const response = await fetch(learning.dataset.url, {
       method: "POST",
       body: new URLSearchParams({ q: learning.dataset.query }),
     });
-    if (response.ok) ({ status } = await response.json());
+    if (response.ok) found = await response.json();
   } catch {
     // No connection. The results we have are still there.
   }
-  if (status !== "found" && status !== "meanings") {
-    learning.hidden = true;
-    if (nothing) nothing.hidden = false;
-  } else if (scrollY < 150) {
-    showLearned();
-  } else { // somebody is reading further down, so don't move the page under their eyes
-    const button = document.createElement("button");
-    button.className = "btn btn-primary";
-    button.textContent = "We found an answer. Show it";
-    button.addEventListener("click", showLearned);
-    learning.classList.add("ready");
-    learning.replaceChildren(button);
+  // Reading a page is not the same as having an answer. The server has looked if there is one now.
+  const isAnswer = want === "results" ? found.has_answer || found.status === "meanings" : found[want] > 0;
+  const nothingYet = !document.querySelector("[data-card]");
+  learning.hidden = true;
+  if (isAnswer && !quiet && scrollY < 150) showLearned();
+  else if (isAnswer) offerAnswer();
+  else if (want === "results" && found.new_results > 0 && nothingYet) showLearned(); // no answer, but there are results now
+  else {
+    if (noAnswer) noAnswer.hidden = false;
+    if (nothingFound) nothingFound.hidden = false;
   }
 }
 

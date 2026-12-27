@@ -37,7 +37,7 @@ def test_search_returns_results(client, add_pages):
     assert answer["results"][0]["url"] == "http://test/1"
     assert set(answer) == {
         "results", "total", "last_page", "suggestion", "partial", "quick", "instant", "filters", "synonyms",
-        "closest", "similar", "learn", "meanings", "took_ms",
+        "closest", "similar", "learn", "meanings", "took_ms", "state", "nearest", "snapshot", "other_name",
     }
 
 

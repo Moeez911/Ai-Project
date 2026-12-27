@@ -1,13 +1,10 @@
-// Runs before the page is drawn: light or dark, menu open or closed, pictures (Member C)
+// Runs before the page is drawn: light or dark, and pictures (Member C)
 
 const page = document.documentElement; // the <html> tag. style.css looks at its data-... values.
 
+const computerTheme = () => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 // Use what the person picked last time. If they never picked, copy their computer's setting.
-page.dataset.bsTheme = localStorage.getItem("theme")
-  || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-
-// The menu is hidden until somebody opens it. On a phone it covers the page, so there it always starts hidden.
-page.dataset.menu = innerWidth >= 768 && localStorage.getItem("menu") === "open" ? "open" : "closed";
+page.dataset.bsTheme = localStorage.getItem("theme") || computerTheme();
 
 // Pictures from other websites. These two listeners are here, and not in app.js, because a picture can
 // be ready before app.js has loaded. They also work for cards that are added later by scrolling.
@@ -25,7 +22,7 @@ document.addEventListener("error", (event) => {
     delete picture.dataset.next;
   } else if (picture.matches(".tile > img")) {
     picture.closest(".tile").remove(); // an image result without its image is useless
-  } else if (picture.matches(".thumbnail, .quick > img")) {
+  } else if (picture.matches(".thumbnail, .quick-top > img")) {
     picture.remove();
   }
 }, true);

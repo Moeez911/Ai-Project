@@ -2,7 +2,9 @@
 import pytest
 from flask import render_template
 
+from app.models import Page, db
 from app.services import related_service
+from app.services.indexer import rebuild_index
 from app.services.search_service import search
 from app.utils.site import site_info
 
@@ -16,25 +18,29 @@ def test_site_info():
     assert site["tint"] == site_info("https://example.com/other")["tint"]
 
 
-def test_related_searches_always_find_something(app, add_pages):
-    add_pages("python snake jungle", "python snake code", "java coffee beans")
-    related = related_service.related_searches("python", [result["page_id"] for result in search("python")["results"]])
-    assert related[0] == "python snake"
-    assert not any("java" in text or "coffee" in text for text in related)
+@pytest.fixture
+def os_pages(app):
+    """A few real-looking pages about operating systems and something else."""
+    for number, (title, text, related) in enumerate([
+        ("Virtual memory", "Virtual memory gives programs more memory.", ["Paging", "Computer", "Not saved"]),
+        ("Paging", "Paging moves memory to the disk.", []),
+        ("Computer memory", "Memory keeps data.", []),
+        ("Pizza", "Pizza has no memory.", []),
+    ], start=1):
+        db.session.add(Page(id=number, url=f"http://{number}.test/", title=title, content=text, related=related))
+    db.session.commit()
+    rebuild_index()
+
+
+def test_related_searches_are_names_of_real_pages(os_pages):
+    found = [result["page_id"] for result in search("virtual memory")["results"]] + [2, 3, 4]
+    related = related_service.related_searches("virtual memory", found)
+    assert related == ["Paging", "Computer memory"]  # not "Not saved", not "Pizza", and no glued words
     assert all(search(text)["total"] for text in related)
 
 
-def test_words_on_every_result_are_not_related_searches(app, add_pages):
-    add_pages(*[f"python menu {word}" for word in ("lists", "lists", "loops", "files", "tests")], "java")
-    related = related_service.related_searches("python", [1, 2, 3, 4, 5])
-    assert "python menu" not in related
-    assert related[0] == "python lists"
-
-
-def test_related_searches_are_on_the_results_page(app, add_pages):
-    add_pages("python snake", "python snake")
-    page = app.test_client().get("/search?q=python").text
-    assert 'href="/search?q=python+snake"' in page or 'href="/search?q=python%20snake"' in page
+def test_related_searches_are_on_the_results_page(app, os_pages):
+    assert ">Paging</a>" in app.test_client().get("/search?q=virtual+memory").text
 
 
 def test_search_without_results_has_no_related_searches(app):

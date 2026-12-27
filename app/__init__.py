@@ -15,7 +15,7 @@ from app.services.saved_service import group_by_folder
 from app.utils.errors import register_error_handlers
 from app.utils.logging_config import setup_logging
 from app.utils.site import site_info
-from app.utils.upgrade import add_missing_columns
+from app.utils.upgrade import add_missing_columns, add_missing_indexes
 
 API_DOCS = {
     "info": {
@@ -73,5 +73,6 @@ def create_app(config=None):
     with app.app_context():
         db.create_all()
         add_missing_columns()
+        add_missing_indexes()
 
     return app

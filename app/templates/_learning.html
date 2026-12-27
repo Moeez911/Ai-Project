@@ -1,4 +1,6 @@
-{# We don't know this topic yet. learn.js asks our robot to read about it, and then shows the page again. #}
-<p class="learning" id="learning" role="status" data-url="{{ url_for('api.learn') }}" data-query="{{ query }}" hidden>
-  <span class="learning-dot" aria-hidden="true"></span><span>Reading about <strong dir="auto">{{ query }}</strong> for you</span>
+{# Our robot may read about this topic now. learn.js starts it.
+   data-quiet: we already have something to show, so nobody needs to know that it is working. #}
+<p class="learning" id="learning" role="status" data-url="{{ url_for('api.learn') }}" data-query="{{ query }}"
+   data-want="{{ section.split('.')[1] }}" {% if quiet %}data-quiet{% endif %} hidden>
+  <span class="learning-dot" aria-hidden="true"></span><span>{{ {"search.images": "Looking for pictures...", "search.videos": "Looking for videos..."}.get(section, "Looking for a guide...") }}</span>
 </p>

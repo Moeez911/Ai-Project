@@ -46,7 +46,7 @@
     <div class="col-12">
       <label class="form-label" for="seed_urls">Seed URLs, one on each line</label>
       <textarea class="form-control" id="seed_urls" name="seed_urls" rows="3" required
-                placeholder="https://quotes.toscrape.com/">{{ form.seed_urls }}</textarea>
+                placeholder="https://docs.python.org/3/">{{ form.seed_urls }}</textarea>
     </div>
     <div class="col-sm-4">
       <label class="form-label" for="max_pages">Max pages</label>
@@ -69,7 +69,7 @@
   <p id="jobs-message" class="text-secondary" role="status">Loading...</p>
   <div class="table-responsive">
     <table class="table" id="jobs" data-url="{{ url_for('api.jobs') }}" hidden>
-      <thead><tr><th>Job</th><th>Seeds</th><th>Status</th><th>Pages</th><th>Started</th><th>Finished</th></tr></thead>
+      <thead><tr><th>Job</th><th>Seeds</th><th>Status</th><th>Pages</th><th>Report</th><th>Started</th><th>Finished</th></tr></thead>
       <tbody></tbody>
     </table>
   </div>

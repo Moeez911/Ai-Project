@@ -63,7 +63,7 @@ The index only keeps roots like `machin`, so it looks inside the pages to find t
 
 ### 6. `app/services/history_service.py`: the diary
 
-It writes down every search, shows you your last 50, and tells the admin which searches are popular.
+It writes down every search with its kind (All, Images or Videos) and shows you your last 50. You can delete one, delete all, or turn it off in **Settings**. The admin sees which searches are popular.
 
 ### 7. `app/utils/`: the small tools
 
@@ -83,26 +83,26 @@ A name that starts with `_` is not a whole page. It is a **Lego brick** that man
 
 | File | Its job |
 | --- | --- |
-| `home.html` | The front door: the big logo, the Ctrl+K box (always open here) and your saved websites |
+| `home.html` | The front door: the big logo, the search box and your saved websites |
 | `results.html`, `images.html`, `videos.html` | The three kinds of results |
-| `history.html`, `error.html`, `auth/`, `admin/` | The other pages |
-| `_sidebar.html` | The menu on the left. It is hidden until you click the small button in the corner |
+| `history.html`, `settings.html`, `error.html`, `auth/`, `admin/` | The other pages |
+| `_header.html` | The top: the logo, light or dark, and your account. Settings and History are in the account menu |
 | `_saved.html` | The boxes with your saved websites, and the window to add one |
-| `_search_form.html` | The search box |
-| `_tabs.html` | Home, Images and Videos side by side. After a search there is also All, for web pages |
+| `_search_box.html` | The search box with its suggestions. The same one on every page |
+| `_tabs.html` | All, Images and Videos, above the search box. Your words stay when you change |
 | `_answers.html` | The answer card on top: a sum, a unit, or who or what something is, with a picture and facts. Or "Which mercury do you mean?" |
 | `_learning.html` | The line "Reading about batman for you" |
 | `_filters.html` | One small **Filter** button. The topics and websites are inside |
 | `_media_rows.html` | A row of pictures and a row of videos between the web results |
-| `_nothing_found.html` | Help when nothing matches: other searches, the closest pages, and "Add a website" |
-| `_bottom_bar.html` | The bar at the bottom on phones |
+| `_nothing_found.html`, `_no_media.html` | Help when nothing matches: other searches, the closest pages, and "Add a website" |
+| `_no_answer.html` | "We don't have a guide for this yet", with the page that comes closest |
 | `_voice_button.html` | The microphone |
 | `add_website.html` | The page to ask for a new website |
 | `_summary.html` | "12 results in 0.03 s" and "Did you mean" |
 | `_related.html` | Related searches, below the results |
 | `_pagination.html` | The page buttons |
-| `_palette_box.html` | The inside of the Ctrl+K box, used on the home page and in the window |
-| `_palette.html`, `_viewer.html` | Two windows that open later. JavaScript fills them |
+| `_elsewhere.html` | Links to look on other search engines. They only open their website. We never read their results |
+| `_viewer.html` | The window for a picture or a video. JavaScript fills it |
 | `_macros.html` | Small pieces we use many times: the icons, the logo, one result, one picture, one video, one saved box |
 
 **Less on the screen.** Imagine a desk with everything on it: you can't find your pencil. So we put things in drawers.
@@ -113,7 +113,7 @@ A name that starts with `_` is not a whole page. It is a **Lego brick** that man
 | Save, Preview and Why on every result | One **⋯** button on each result |
 | Score and full address on every result | Only the website's name. The score is in "Why this result?" |
 | A panel on the right with related searches and websites | One column, related searches at the bottom |
-| Menu lines such as "Light or dark" in the home box | Empty until you type, only your last searches |
+| Menu lines such as "Light or dark" in the home box | Empty until you type |
 | The same page in the answer card and as the first result | Only in the card |
 
 ### 9. `app/static/`: colours and movement
@@ -121,9 +121,9 @@ A name that starts with `_` is not a whole page. It is a **Lego brick** that man
 | File | Its job |
 | --- | --- |
 | `style.css` | All colours, sizes and movement. The colours have names, like `--accent`. Dark mode only gives the same names other colours |
-| `theme.js` | Runs first. Remembers if you like light or dark, and if the menu is open. Also shows website icons, and takes away broken pictures |
+| `theme.js` | Runs first. Remembers if you like light or dark. Also shows website icons, and takes away broken pictures |
 | `app.js` | The menu buttons, the `/` key, the logo's eyes, closing windows, and the crawl jobs every 3 seconds |
-| `palette.js` | The Ctrl+K box: your last searches, and live results while you type |
+| `searchbox.js` | The suggestions while you type, and the keys: arrows, Enter, Esc and Tab |
 | `learn.js` | Asks our robot to read about a new topic and then shows the page again. Also the "Simpler words" button |
 | `bootstrap.min.css` | Bootstrap, saved here so the design works without the internet |
 | `results.js` | The Save button on a result, and more results when you scroll |
@@ -134,13 +134,11 @@ A name that starts with `_` is not a whole page. It is a **Lego brick** that man
 
 ### 10. `app/services/related_service.py`: the helpful friend
 
-You ask for `python`. The friend looks at the pages we found and says "maybe you want `python functions`?"
+You ask for `python`. The friend says "maybe you also want `Git` or `C++`?"
 
-1. It reads the start of the 10 pages you see.
-2. It counts on how many of them each word is. A word in a title counts 3 times.
-3. It skips words that are on nearly all of them, because those are menu words like "next".
-4. Words that are rare on the whole site get more points.
-5. The 6 best words are put behind your search.
+1. It looks at the best pages we found and at the names they link to.
+2. It keeps only names of pages that we really have. So a related search never brings you to an empty page.
+3. It leaves out what you typed already, and names that say the same thing.
 
 `app/utils/site.py` helps: it takes a link apart to get the website's name, its icon and a colour.
 
@@ -204,7 +202,7 @@ The saved boxes got two new columns: `folder` and `position`. Flask can make new
 
 **What is a spring movement?** It goes a little too far and then comes back, like a real spring. In `style.css`, `--spring` is a list of numbers: 1.08 is "too far" and 1 is "arrived". If your computer asks for less movement, we don't move anything.
 
-**Can people use it without a mouse?** Yes. Tab goes from link to link, `/` jumps to the search box, Ctrl+K opens the palette, the arrows pick a line, Enter opens it and Esc closes it.
+**Can people use it without a mouse?** Yes. Tab goes from link to link, `/` jumps to the search box, the arrows pick a suggestion, Enter opens it and Esc closes it.
 
 **Where do the website icons come from?** Nearly every website keeps one at `/favicon.ico`. If it is missing, you see the first letter of the website's name.
 
@@ -212,9 +210,9 @@ The saved boxes got two new columns: `folder` and `position`. Flask can make new
 
 **Why do you check the address of a saved website?** An address that starts with `javascript:` would run code when somebody clicks it. We only take `http` and `https`.
 
-**How do live results work?** When you type, `palette.js` waits until you stop for 0.15 seconds. Then it asks `/api/suggest` for the best matches. If you type more, it cancels the old question, so an old answer never comes on top of a new one.
+**How do live results work?** When you type, `searchbox.js` waits until you stop for 0.15 seconds. Then it asks `/api/suggest` for the best matches. If you type more, it cancels the old question, so an old answer never comes on top of a new one.
 
-**What does Enter do in the Ctrl+K box?** It opens the marked line. A famous website goes first, so `you` and Enter opens YouTube. Shift+Enter always does a normal search.
+**What does Enter do?** It always searches for what you typed. Only if you pick a line with the arrows, Enter opens that line.
 
 **How do more results come when you scroll?** An **IntersectionObserver** tells us when the page buttons are nearly on the screen. Then we fetch the next page, take its cards and put them under the others. Without JavaScript the page buttons still work.
 

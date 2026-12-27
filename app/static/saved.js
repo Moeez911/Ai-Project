@@ -11,11 +11,10 @@ function openSiteWindow(box) {
   editing = box;
   siteForm.reset();
   siteForm.action = box ? box.querySelector("[data-change]").dataset.change : siteForm.dataset.saveUrl;
-  document.getElementById("site-window-title").textContent = box ? "Change website" : "Save a website";
-  document.getElementById("site-url-row").hidden = Boolean(box); // the address stays as it is
-  siteForm.elements.url.disabled = Boolean(box);                 // a disabled box is not sent
+  document.getElementById("site-window-title").textContent = box ? "Change shortcut" : "Add shortcut";
   document.getElementById("move-buttons").hidden = !box;
   if (box) {
+    siteForm.elements.url.value = box.querySelector("a").getAttribute("href");
     siteForm.elements.name.value = box.dataset.name;
     siteForm.elements.folder.value = box.dataset.folder;
   }

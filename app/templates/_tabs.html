@@ -1,14 +1,11 @@
-{# Home, Images and Videos side by side. After a search there is also All, for the web pages. #}
+{# All, Images and Videos. Before a search they choose what the search box looks for. #}
 {% from "_macros.html" import icon %}
 {% set searched = query and not error %}
 <nav class="tabs" aria-label="What to search for">
-  <a class="tab" href="{{ url_for('search.home') }}" {% if not searched and section == "search.results" %}aria-current="page"{% endif %}>{{ icon("home") }}Home</a>
   {% for name, label, picture in sections %}
-    {% if searched or name != "search.results" %}
-      <a class="tab" {% if name == section %}aria-current="page"{% endif %}
-         href="{{ url_for(name, q=query) if searched else url_for('search.home', tab=name.split('.')[1]) }}">
-        {{ icon(picture) }}{{ label }}
-      </a>
-    {% endif %}
+    <a class="tab" {% if name == section %}aria-current="page"{% endif %}
+       href="{% if searched %}{{ url_for(name, q=query) }}{% elif loop.first %}{{ url_for('search.home') }}{% else %}{{ url_for('search.home', tab=name.split('.')[1]) }}{% endif %}">
+      {{ icon(picture) }}{{ label }}
+    </a>
   {% endfor %}
 </nav>
