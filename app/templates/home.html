@@ -7,7 +7,7 @@
   <h1>Mini Search Engine</h1>
   {% include "_tabs.html" %}
   <div id="palette" data-suggest-url="{{ url_for('api.suggest') }}" class="palette" {% if current_user %}data-history-url="{{ url_for('api.history') }}"{% endif %}>
-    {% with key = "Ctrl K" %}{% include "_palette_box.html" %}{% endwith %}
+    {% include "_palette_box.html" %}
   </div>
   {% include "_saved.html" %}
 </div>

@@ -56,6 +56,19 @@ document.addEventListener("click", (event) => {
   if (outside || event.target.closest("[data-close], .viewer-close")) box.close();
 });
 
+// Small menus (<details class="menu">) close with Esc or with a click next to them.
+function closeMenus(except) {
+  for (const menu of document.querySelectorAll("details.menu[open]")) {
+    if (menu !== except) menu.open = false;
+  }
+}
+document.addEventListener("click", (event) => closeMenus(event.target.closest("details.menu")));
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  document.activeElement.closest("details.menu[open]")?.querySelector("summary").focus();
+  closeMenus();
+});
+
 // A button that deletes a lot asks once more: the first click only changes its text.
 for (const form of document.querySelectorAll("form[data-confirm]")) {
   form.addEventListener("submit", (event) => {

@@ -17,7 +17,7 @@ def client(app):
 def test_results_are_marked_and_split_into_pages(client, add_pages):
     add_pages(*["python code"] * 12)
     first = client.get("/search?q=python").text
-    assert "About 12 results" in first
+    assert "12 results in" in first
     assert "<mark>python</mark>" in first
     assert "/search?q=python&amp;page=2" in first
     assert client.get("/search?q=python&page=2").text.count("<article") == 2

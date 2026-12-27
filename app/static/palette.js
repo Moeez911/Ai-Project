@@ -115,7 +115,7 @@ function findCommands(typed) {
     const lines = recent.slice(0, 4).map((text) => searchCommand(text, "Recent"));
     // People who are logged in clear their searches on the History page, where they see all of them.
     if (recent.length && !HISTORY) lines.push({ label: "Clear recent searches", hint: "Clear", stay: true, run: clearRecent });
-    return [...lines, ...menu];
+    return isWindow ? [...lines, ...menu] : lines; // the home page stays empty until you type
   }
 
   const has = (label) => label.toLowerCase().includes(typed.toLowerCase());

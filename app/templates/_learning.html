@@ -1,0 +1,4 @@
+{# We don't know this topic yet. learn.js asks our robot to read about it, and then shows the page again. #}
+<p class="learning" id="learning" role="status" data-url="{{ url_for('api.learn') }}" data-query="{{ query }}" hidden>
+  <span class="learning-dot" aria-hidden="true"></span><span>Reading about <strong dir="auto">{{ query }}</strong> for you</span>
+</p>

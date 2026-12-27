@@ -1,0 +1,8 @@
+{% if related %}
+  <section class="related" aria-label="Related searches">
+    <h2>Related searches</h2>
+    <div class="filters">
+      {% for search in related %}<a class="filter" dir="auto" href="{{ url_for('search.results', q=search) }}">{{ search }}</a>{% endfor %}
+    </div>
+  </section>
+{% endif %}
