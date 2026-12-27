@@ -9,7 +9,7 @@ class Page(db.Model):
     url = db.Column(db.String(2048), unique=True, index=True, nullable=False)
     title = db.Column(db.String(500))
     content = db.Column(db.Text)
-    word_count = db.Column(db.Integer, default=0)
+    word_count = db.Column(db.Integer, default=0, index=True)  # the index makes the average length quick
     depth = db.Column(db.Integer, default=0)
     status_code = db.Column(db.Integer)
     crawled_at = db.Column(db.DateTime)
@@ -19,6 +19,7 @@ class Page(db.Model):
     summary = db.Column(db.Text)             # the first paragraphs, without menus and boxes
     facts = db.Column(db.JSON)               # [["Created by", "Bob Kane, Bill Finger"], ...]
     related = db.Column(db.JSON)             # ["Superhero", "DC Comics", ...]
+    content_key = db.Column(db.String(40))   # equal for two pages with the same text
     crawl_job_id = db.Column(db.Integer, db.ForeignKey("crawl_jobs.id"))
 
     crawl_job = db.relationship("CrawlJob", back_populates="pages")

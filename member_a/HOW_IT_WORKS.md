@@ -51,7 +51,7 @@ The robot has a to-do list. It does this again and again:
 2. **Ask permission.** Each website has a rules file called `robots.txt`. If it says no, the robot doesn't go in.
 3. **Wait its turn.** It waits 1 second between visits to the same website, so it doesn't bother it. While one website rests, it visits another.
 4. Download the page. If the page is missing, slow or not a web page, write that down and carry on.
-5. Save the title and the text, without the menus and the code. Write down the pictures and videos too.
+5. Save the title and the text, without the menus, the adverts and the code (`extract.py` does this). Write down the pictures and videos too.
 6. Put the new links at the **end** of the list, unless it has seen them before.
 
 It stops when the list is empty or it has enough pages. Then it joins the arrows: if a link points to a page we saved, it writes down that page's id.
@@ -69,6 +69,12 @@ The main functions:
 | `create_job` | Checks the settings and saves a new job |
 | `run_crawl` | Runs a job, and marks it `done` or `failed` |
 | `start_in_background` | Runs a job on the side, so the website doesn't freeze. At the end it updates the index |
+
+At the end it writes a **report**: how many pages were found, new, updated, the same as another page, not allowed by `robots.txt`, without text, or broken. You see it on the admin page. A second trip updates the pages it knows, so nothing is saved twice.
+
+### 2a-0. `app/services/extract.py`: the orange peeler
+
+You want the orange and not the peel. The peel of a web page is the menu, the adverts, "Share this" and "this article needs more sources". The peeler knows them by how the page is **built** and never by their words, because a word such as "share" can be real text on another page. Every paragraph, heading and step stays on its own line. That is how we can show steps later.
 
 ### 2a. `app/services/page_facts.py`: the fact finder
 
@@ -99,6 +105,7 @@ The robot can't look at a picture. It has no eyes. So it reads the **words aroun
 
 - the `alt` text, which people write for blind visitors,
 - the caption printed under it,
+- the heading above it and the start of the page. A picture on the page of Cristiano Ronaldo is found with "cr7" too,
 - the name of the file, such as `Lahore_Fort.jpg`.
 
 It finds a video in three places: a video file on the page, a YouTube player inside the page, or a link to YouTube, Vimeo or Dailymotion.
@@ -122,6 +129,17 @@ To try the robot on a website on your own computer, write `ALLOW_LOCAL_SITES=tru
 ### 2f. `app/services/crawl_plan.py` and `weekly.py`: the travel plan and the alarm clock
 
 `crawl_plan.py` is the list of topics and websites for the big trip. `weekly.py` is an alarm clock. While the website runs, it looks every 10 minutes if the last big trip is a week old. If it is, the robot goes again. If the computer was off that day, the trip starts soon after you turn the website on.
+
+### 2g. `practice_sites.py` and `scripts/clean_practice_pages.py`: the cleaner
+
+Our first trips went to a pretend bookshop (books.toscrape.com) that was made for practising. Its books are not real, so the robot does not go there any more. If your database still has those pages, the cleaner takes them out:
+
+```
+python scripts/clean_practice_pages.py
+python scripts/clean_practice_pages.py --delete
+```
+
+The first line only **counts**. The second makes a copy of the database first and then deletes.
 
 ### 3. `app/services/pagerank.py`: the popularity contest
 
@@ -167,9 +185,11 @@ start_in_background(current_app._get_current_object(), job_id)
 
 **Why does it stay inside the seed's folder?** Otherwise one link to Wikipedia would send it across the whole internet. From `https://docs.python.org/3/` it reads only pages under `/3/`.
 
-**Which sites do we crawl?** Simple English Wikipedia for general topics, Wikimedia Commons for videos, Wikivoyage for travel, NASA for space, The Conversation and Global Voices for news, the US National Park Service and USGS for nature, MedlinePlus for health, MDN, Python and Node.js for programming, and Urdu Wikipedia for Urdu. Their `robots.txt` allows it. The list is `DEFAULT_SEEDS` in `app/services/crawl_plan.py`. `SITE_LIMITS` stops one site from filling the crawl.
+**Which sites do we crawl?** Simple English Wikipedia for general topics, Wikimedia Commons for videos, Wikivoyage for travel, NASA for space, The Conversation and Global Voices for news, the US National Park Service and USGS for nature, MedlinePlus for health, MDN, Python, Node.js and the Git book for programming, Microsoft Support for Windows, Wikibooks for Minecraft and C++, English Wikipedia for computer science, and Urdu Wikipedia for Urdu. Their `robots.txt` allows it. The list is `DEFAULT_SEEDS` in `app/services/crawl_plan.py`. `SITE_LIMITS` stops one site from filling the crawl.
 
 **Why not crawl YouTube, Facebook or Amazon?** They don't want small robots, so we stay out and use the address book instead.
+
+**Why not the Minecraft Wiki?** Its rules say that no robot may read it without permission. So we use the Minecraft books on Wikibooks, which are free to copy. They have no page about making a door, so our search says honestly that it has no steps for that. See [docs/CRAWLING.md](../docs/CRAWLING.md).
 
 **Why are pages in other languages skipped?** Our word cleaner knows only English and Urdu. The page says its language in `<html lang="...">`.
 

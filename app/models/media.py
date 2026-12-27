@@ -18,6 +18,8 @@ class Media(db.Model):
     kind = db.Column(db.String(5), index=True, nullable=False)  # "image" or "video"
     url = db.Column(db.String(2048), nullable=False)  # the picture, or what to open for a video
     caption = db.Column(db.String(500), default="", nullable=False)  # the words about it on the page
+    alt = db.Column(db.String(500))      # the words for blind people, if they are not the caption already
+    context = db.Column(db.String(300))  # the heading above it and the text around it
     width = db.Column(db.Integer)  # empty if the page does not say
     height = db.Column(db.Integer)
     provider = db.Column(db.String(20))  # videos only: YouTube, Vimeo, Dailymotion or File
