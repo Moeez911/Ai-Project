@@ -114,10 +114,10 @@ def test_two_sizes_of_a_wikipedia_picture_have_one_key():
 
 
 def test_only_the_main_part_of_a_page_is_read():
-    title, content, links, media = parse_page(
+    title, content, links, media = parse_page(BeautifulSoup(
         "<title>Cat - Simple English Wikipedia, the free encyclopedia</title>"
         '<div>Menu <a href="/wiki/Dog">Dog</a><img src="logo.png" alt="Logo"></div>'
-        '<main>Cats purr <img src="cat.jpg" alt="Cat"></main>', URL,
+        '<main>Cats purr <img src="cat.jpg" alt="Cat"></main>', "html.parser"), URL,
     )
     assert (title, content) == ("Cat", "Cats purr")
     assert links == ["https://site.test/wiki/Dog"]  # links in the menu still count
