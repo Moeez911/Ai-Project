@@ -6,11 +6,12 @@ from app.config import Config
 from app.models import Page, Posting, Term, db
 from app.services import ranking, spelling
 from app.services.instant import find_instant
+from app.services.learn_service import can_learn, find_alias, known_meanings
 from app.services.media_search import first_images
 from app.services.query_parser import can_relax, parse_query
 from app.services.quick_answer import find_quick_answer
 from app.services.synonyms import SYNONYM_WEIGHT, find_synonyms
-from app.services.text_processing import WORD_PIECE, tokenize
+from app.services.text_processing import WORD_PIECE, is_urdu, tokenize
 from app.services.topics import TOPICS, host_of, topic_of
 
 SNIPPET_WORDS = 30
@@ -22,7 +23,8 @@ MAX_CLOSEST = 5
 def search(query, page=1, per_page=10, site=None, topic=None):
     """Return a dict with everything the results page shows.
 
-    results, total, suggestion, partial and took_ms are always there. `site` (such as
+    results, total, suggestion, partial and took_ms are always there. `learn` is True if
+    our robot could read about this topic now, see learn_service.py. `site` (such as
     nasa.gov) and `topic` (such as space) keep only the results from there.
     """
     started = time.perf_counter()
@@ -43,13 +45,17 @@ def search(query, page=1, per_page=10, site=None, topic=None):
         suggestion = spelling.suggest(query)
     closest, similar = _help(query, found, suggestion) if found.terms and not found.ranked else ([], [])
 
-    exact = first_page and not found.partial and len(found.groups) == 1
+    exact = first_page and len(found.groups) == 1
+    quick = find_quick_answer([page_id for page_id in shown[:5] if found.shares[page_id] == 1]) if exact else None
+    meanings = known_meanings(query) if first_page and not quick else []
     return {
         "results": _build_results(shown, found),
         "total": len(wanted),
         "suggestion": suggestion,
         "partial": found.partial,
-        "quick": find_quick_answer([page_id for page_id in shown[:5] if found.shares[page_id] == 1]) if exact else None,
+        "quick": quick,
+        "learn": first_page and not instant and (not quick or _is_thin(quick, query)) and can_learn(query),
+        "meanings": meanings,
         "instant": instant,
         "filters": _count_filters(found),
         "synonyms": _used_synonyms(found),
@@ -57,6 +63,15 @@ def search(query, page=1, per_page=10, site=None, topic=None):
         "similar": similar,
         "took_ms": round((time.perf_counter() - started) * 1000, 2),
     }
+
+
+def _is_thin(quick, query):
+    """Return True if the answer has no facts because the page was saved by an older version of the robot.
+
+    The robot then reads the article once more. After that the topic is in the aliases.
+    """
+    from_wikipedia = quick["host"].endswith(".wikipedia.org")
+    return from_wikipedia and not quick["facts"] and not quick["description"] and find_alias(query) is None
 
 
 def query_words(query):
@@ -104,7 +119,10 @@ def _find(query):
         # No page has every word, so show the pages that have the most of them.
         matches = ranking.closest_matches(postings, len(found.terms))
         found.partial = bool(matches)
-    _score(found, matches, postings, term_ids)
+    alias = find_alias(query)
+    if alias:
+        matches.add(alias)
+    _score(found, matches, postings, term_ids, alias)
     return found
 
 
@@ -214,8 +232,11 @@ def _pages_with_phrase(phrase, pages, term_ids):
     }
 
 
-def _score(found, matches, postings, term_ids):
-    """Give every matching page its points and put the best first."""
+def _score(found, matches, postings, term_ids, alias=None):
+    """Give every matching page its points and put the best first.
+
+    alias is the page that has the typed words as another name: "messi" is Lionel Messi.
+    """
     if not matches:
         return
     total_pages, average_length = (
@@ -226,8 +247,8 @@ def _score(found, matches, postings, term_ids):
     # Only read pages that contain a query word, never the whole table.
     rows = (
         db.session.query(Page.id, Page.word_count, Page.pagerank, Page.title, Page.url)
-        .join(Posting, Posting.page_id == Page.id)
-        .filter(Posting.term_id.in_(term_ids.values()))
+        .outerjoin(Posting, Posting.page_id == Page.id)
+        .filter(Posting.term_id.in_(term_ids.values()) | (Page.id == alias))
         .distinct()
     )
     wanted = set(postings)
@@ -236,14 +257,19 @@ def _score(found, matches, postings, term_ids):
         if page_id in matches:
             lengths[page_id] = word_count
             pagerank[page_id] = page_score or 0.0
-            found.shares[page_id] = ranking.title_share(wanted, found.title_words(title))
+            title_fits = ranking.title_share(wanted, found.title_words(title))
+            found.shares[page_id] = 1 if page_id == alias else title_fits
             urls[page_id] = url
             found.hosts[page_id] = host_of(url)
 
     bm25 = ranking.bm25_scores(postings, lengths, total_pages, average_length)
     found.parts = ranking.score_parts(bm25, pagerank, found.shares, urls, Config.BM25_WEIGHT)
-    # Best score first. Equal scores are ordered by page id, so pages never swap places.
-    found.ranked = sorted(found.parts, key=lambda page_id: (-_total(found.parts[page_id]), page_id))
+    # Pages in the language of the search first, then the best score. Equal scores
+    # are ordered by page id, so pages never swap places.
+    urdu = is_urdu(" ".join(found.typed.values()))
+    found.ranked = sorted(found.parts, key=lambda page_id: (
+        found.hosts[page_id].startswith("ur.") != urdu, -_total(found.parts[page_id]), page_id
+    ))
 
 
 def _total(parts):
@@ -263,7 +289,7 @@ def _build_results(page_ids, found):
             "title": pages[page_id].title or pages[page_id].url,
             "score": round(_total(found.parts[page_id]), 4),
             "thumbnail": thumbnails.get(page_id),
-            "snippet": make_snippet(pages[page_id].content, terms),
+            "snippet": page_snippet(pages[page_id], terms),
             "why": _explain(page_id, found),
         }
         for page_id in page_ids
@@ -292,9 +318,16 @@ def _explain(page_id, found):
     }
 
 
+def page_snippet(page, terms):
+    """Prefer the first paragraphs. The full text of a page often starts with a menu or a box."""
+    if page.summary and terms.intersection(tokenize(page.summary)):
+        return make_snippet(page.summary, terms)
+    return make_snippet(page.content, terms)
+
+
 def make_snippet(content, terms):
     """Return about 30 words around the first query word, as plain text."""
-    words = (content or "").split()
+    words = (content or "").replace("¶", " ").split()  # ¶ is the link sign next to headings in manuals
     found = next((i for i, word in enumerate(words) if terms.intersection(tokenize(word))), 0)
     start = max(found - SNIPPET_WORDS_BEFORE, 0)
     end = start + SNIPPET_WORDS

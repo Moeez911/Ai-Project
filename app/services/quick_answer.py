@@ -13,24 +13,37 @@ _URDU_VERB = r"(?:ہے|ہیں|تھا|تھی|تھے)\s*۔"
 
 
 def find_quick_answer(page_ids):
-    """Return the answer from the first of these pages that has one, or None.
+    """Return the answer from the best of these pages, or None.
 
     The pages are the best results whose title is exactly what was typed.
     """
     pages = {page.id: page for page in db.session.query(Page).filter(Page.id.in_(page_ids))}
-    for page_id in page_ids:
+    # A page with facts says more than one without, so it goes first. The order is kept otherwise.
+    for page_id in sorted(page_ids, key=lambda page_id: not pages[page_id].facts):
         page = pages[page_id]
         host = host_of(page.url)
-        text = first_sentences(page.title, page.content) if host in GOOD_SOURCES else None
+        text = short_answer(page) if host in GOOD_SOURCES else None
         if text:
             return {
+                "page_id": page_id,
                 "title": page.title,
+                "description": page.description,
                 "text": text,
+                "facts": page.facts or [],
+                "related": page.related or [],
                 "image": first_images([page_id]).get(page_id),
                 "url": page.url,
                 "host": host,
+                "can_be_simpler": host == "en.wikipedia.org",
             }
     return None
+
+
+def short_answer(page):
+    """Return a few sentences that say what the page is about, or None."""
+    if page.summary:
+        return cut_sentences(page.summary)
+    return first_sentences(page.title, page.content)  # saved before we had summaries
 
 
 def first_sentences(title, content):
@@ -38,9 +51,12 @@ def first_sentences(title, content):
     name = re.sub(r"\s*\(.*\)$", "", title or "").strip()
     text = _tidy(content)
     start = _find_start(name, text) if name else None
-    if start is None:
-        return None
-    text = text[start:start + 2 * MAX_LETTERS]
+    return None if start is None else cut_sentences(text[start:])
+
+
+def cut_sentences(text):
+    """Return the first sentences, up to about 320 letters."""
+    text = text[:2 * MAX_LETTERS]
     # Stop at the end of a sentence. A dot after one letter, as in J. K. Rowling, is not an end.
     ends = [end.end() for end in re.finditer(r"(?<!\b\w)[.!?۔](?=\s|$)", text)]
     inside = [end for end in ends if end <= MAX_LETTERS]

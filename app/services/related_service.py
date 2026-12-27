@@ -1,22 +1,12 @@
-"""The panel next to the results: related searches and more (Member C)."""
+"""Related searches, shown below the results (Member C)."""
 import math
 from collections import Counter
 
 from app.models import Page, Term, db
 from app.services.text_processing import WORD_PIECE, tokenize
-from app.utils.site import site_info
 
 WORDS_TO_READ = 300  # the start of a page says what it is about
 MIN_LETTERS = 4
-
-
-def get_panel(query, results):
-    """Return everything the panel shows for this page of results."""
-    return {
-        "searches": related_searches(query, [result["page_id"] for result in results]),
-        "other_ways": other_ways(query),
-        "sites": count_sites(results),
-    }
 
 
 def related_searches(query, page_ids, limit=6):
@@ -55,23 +45,3 @@ def related_searches(query, page_ids, limit=6):
     scores = {stem: useful[stem] * math.log(1 + total / doc_freq) for stem, doc_freq in rows}
     best = sorted(scores, key=lambda stem: (-scores[stem], stem))[:limit]
     return [f"{query} {spellings[stem].most_common(1)[0][0]}" for stem in best]
-
-
-def other_ways(query):
-    """Offer the exact phrase and the OR version of a plain search of 2 or more words."""
-    words = query.split()
-    if len(words) < 2 or '"' in query or "OR" in words:
-        return []
-    return [
-        {"query": f'"{" ".join(words)}"', "label": "Exact phrase"},
-        {"query": " OR ".join(words), "label": "Any of the words"},
-    ]
-
-
-def count_sites(results):
-    """Return the websites on this page of results and how often each appears."""
-    sites = {}
-    for result in results:
-        site = site_info(result["url"])
-        sites.setdefault(site["name"], {**site, "count": 0})["count"] += 1
-    return sorted(sites.values(), key=lambda site: -site["count"])

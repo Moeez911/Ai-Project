@@ -37,7 +37,8 @@ def results():
     site, topic = request.args.get("site") or None, request.args.get("topic") or None
     answer = search(query, page, PER_PAGE, site, topic)
     first_page = page == 1 and not site and not topic
-    if first_page:  # turning to page 2 or using a filter is not a new search
+    # Turning to page 2, using a filter or showing what the robot just learned is not a new search.
+    if first_page and "learned" not in request.args:
         history_service.save_search(query, answer["total"], g.user.id if g.user else None)
 
     last_page = count_pages(answer["total"], PER_PAGE)
@@ -53,7 +54,8 @@ def results():
         topic=topic,
         images=_exact(search_images(query, 1, IMAGES_ON_ALL)) if first_page else [],
         videos=_exact(search_videos(query, 1, VIDEOS_ON_ALL)) if first_page else [],
-        panel=related_service.get_panel(query, answer["results"]),
+        related=related_service.related_searches(query, [result["page_id"] for result in answer["results"]]),
+        learned="learned" in request.args,
     )
 
 
