@@ -44,10 +44,14 @@ def save_site(owner, url, name="", folder=""):
     return site
 
 
-def change_site(owner, site_id, name, folder):
-    """Give a saved website another name or folder."""
+def change_site(owner, site_id, name, folder, url=None):
+    """Give a saved website another name, folder or address."""
     site = _find(owner, site_id)
     if site:
+        if url and url != site.url:
+            if url in [other.url for other in get_sites(owner)]:
+                raise ValueError("You already saved this website")
+            site.url = url
         site.name = name or site_info(site.url)["name"][:60]
         site.folder = folder or None
         db.session.commit()

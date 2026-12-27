@@ -34,8 +34,10 @@ MIN_WORD_LENGTH = 2
 # letters that only change how a word looks.
 MARKS = "\u0300-\u036f\u0610-\u061a\u064b-\u065f\u0670\u0640\u200c"
 # One word in a text as it is written. Use it to cut a text that people will see.
-WORD_PIECE = re.compile(rf"((?:[^\W_]|[{MARKS}])+)")
+WORD_PIECE = re.compile(rf"([cC]\+\+|[cC]#|(?:[^\W_]|[{MARKS}])+)")
 
+# Without this, C++ and C# would both become "c", which is too short to keep.
+_LANGUAGES = [(re.compile(r"\bc\+\+"), "cpp "), (re.compile(r"\bc#"), "csharp ")]
 _ANY_MARK = re.compile(f"[{MARKS}]")
 _WORD = re.compile("[a-z0-9]+|[\u0620-\u064a\u066e-\u06d3\u06d5\u06ee\u06ef\u06fa-\u06ff]+")
 # Arabic and Urdu keyboards have different codes for the same letter, and their own digits.
@@ -50,6 +52,8 @@ _stemmer = PorterStemmer()
 def _plain(text):
     """Make letters small and remove marks, so "Café" is "cafe" and every way to type an Urdu word is equal."""
     text = (text or "").lower()
+    for pattern, name in _LANGUAGES:
+        text = pattern.sub(name, text)
     if text.isascii():
         return text
     return _ANY_MARK.sub("", unicodedata.normalize("NFKD", text)).translate(_SAME_LETTERS)

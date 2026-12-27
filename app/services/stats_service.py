@@ -37,6 +37,7 @@ def _job_to_dict(job):
         "max_pages": job.max_pages,
         "max_depth": job.max_depth,
         "delay_seconds": job.delay_seconds,
+        "report": job.report,
         "error": job.error,
         "started_by": job.starter.username if job.starter else None,
         "started_at": _to_text(job.started_at),

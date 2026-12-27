@@ -1,19 +1,31 @@
 """Search the pictures and videos (Member B).
 
-The same ideas as search_service.py: an inverted index, AND/OR/phrases and BM25.
-The words of a picture are its caption, its file name and the title of its page.
+The same ideas as search_service.py: an inverted index, AND/OR/phrases and BM25, and the same
+rules for names, so "CR7" is Cristiano Ronaldo here too. The words of a picture are its caption,
+its alt text, its file name, the words around it, and the title and first lines of its page.
 """
 import time
 from collections import Counter, defaultdict
 
-from app.models import Media, MediaPosting, Page, db
-from app.services import ranking, spelling
+from app.models import Alias, Media, MediaPosting, Page, db
+from app.services import ranking, snapshots, spelling
 from app.services.media_parser import picture_key, words_in_file_name
 from app.services.query_parser import can_relax, has_phrase, parse_query
 from app.services.synonyms import SYNONYM_WEIGHT, find_synonyms
 from app.services.text_processing import tokenize
+from app.services.topics import subject_of
+from app.services.understand import Meaning, understand
 
-CAPTION_WEIGHT = 2  # the caption is about this picture, the page title only about the page
+# How often a word counts. The caption is about this picture, the first lines only about the page.
+CAPTION_WEIGHT = 3
+ALT_WEIGHT = 2
+FILE_NAME_WEIGHT = 2
+TITLE_WEIGHT = 2
+AROUND_WEIGHT = 1
+SUMMARY_LETTERS = 300   # how much of the first lines of the page we use
+SIDE_WORDS = {stem for word in "signature logo icon flag map diagram coat".split() for stem in tokenize(word)}
+SIDE_WEIGHT = 0.5       # somebody who types "messi" wants to see him, not his signature
+WORTH_SHOWING = 0.15    # a picture with less than this part of the best score is about something else
 
 
 # ---------- Building the index ----------
@@ -21,15 +33,24 @@ CAPTION_WEIGHT = 2  # the caption is about this picture, the page title only abo
 def build_media_rows(page_id=None):
     """Return (posting rows, word counts) for every picture and video, or only for those on one page."""
     posting_rows, count_rows = [], []
-    query = db.session.query(Media.id, Media.kind, Media.url, Media.caption, Page.title).join(Media.page)
+    query = db.session.query(
+        Media.id, Media.kind, Media.url, Media.caption, Media.alt, Media.context, Page.title, Page.url, Page.description, Page.summary
+    ).join(Media.page)
     if page_id is not None:
         query = query.filter(Media.page_id == page_id)
-    for media_id, kind, url, caption, page_title in query:
-        words = Counter(tokenize(page_title))
-        # A YouTube address has no words in it, so only our own kind of file name is read.
-        words.update(tokenize(words_in_file_name(url)))
-        for term in tokenize(caption):
-            words[term] += CAPTION_WEIGHT
+    for media_id, kind, url, caption, alt, context, title, page_url, description, summary in query:
+        words = Counter()
+        for text, weight in (
+            (caption, CAPTION_WEIGHT),
+            (alt, ALT_WEIGHT),
+            # A YouTube address has no words in it, so only our own kind of file name is read.
+            (words_in_file_name(url), FILE_NAME_WEIGHT),
+            (f"{title or ''} {subject_of(page_url)}", TITLE_WEIGHT),
+            (context, AROUND_WEIGHT),
+            (f"{description or ''} {(summary or '')[:SUMMARY_LETTERS]}", AROUND_WEIGHT),
+        ):
+            for term in tokenize(text):
+                words[term] += weight
         count_rows.append({"id": media_id, "word_count": sum(words.values())})
         posting_rows += [
             {"term": term, "kind": kind, "media_id": media_id, "term_freq": term_freq}
@@ -40,34 +61,26 @@ def build_media_rows(page_id=None):
 
 # ---------- Searching ----------
 
-def search_images(query, page=1, per_page=24):
+def search_images(query, page=1, per_page=24, snapshot=None):
     """Return a dict with results, total, suggestion, partial and took_ms."""
-    return _search("image", query, page, per_page, _image_result)
+    return _search("image", query, page, per_page, _image_result, snapshot)
 
 
-def search_videos(query, page=1, per_page=12):
+def search_videos(query, page=1, per_page=12, snapshot=None):
     """Return a dict with results, total, suggestion, partial and took_ms."""
-    return _search("video", query, page, per_page, _video_result)
+    return _search("video", query, page, per_page, _video_result, snapshot)
 
 
-def _search(kind, query, page, per_page, make_result):
+def _search(kind, query, page, per_page, make_result, snapshot):
     started = time.perf_counter()
     page, per_page = max(page, 1), max(per_page, 1)
-    groups = parse_query(query)
-    terms = list(dict.fromkeys(term for group in groups for term in group.all_terms()))
+    question = (kind, query)
+    kept = snapshots.get(snapshot, question) if snapshot else None
+    if kept is None:
+        kept = _find(kind, query)
+        snapshot = snapshots.keep(question, kept)
+    ranked, partial, has_terms = kept
 
-    in_phrases = {term for group in groups for term in group.phrase_terms()}
-    synonyms = {term: list(find_synonyms(term)) for term in terms if term not in in_phrases}
-    everything = [*terms, *(other for others in synonyms.values() for other in others)]
-    postings = _add_synonyms(_load_postings(kind, everything), terms, synonyms)
-    rows = _load_rows(kind, everything)
-    matches = _find_matches(groups, postings, rows)
-    partial = False
-    if not matches and can_relax(query, groups):
-        matches = ranking.closest_matches(postings, len(terms)) & rows.keys()
-        partial = bool(matches)
-
-    ranked = _rank(kind, matches, postings, rows)
     start = (page - 1) * per_page
     shown = ranked[start:start + per_page]
     found = {
@@ -77,10 +90,39 @@ def _search(kind, query, page, per_page, make_result):
     return {
         "results": [found[media_id] for media_id in shown if media_id in found],
         "total": len(ranked),
-        "suggestion": spelling.suggest(query) if terms and (partial or not matches) else None,
+        "snapshot": snapshot,
+        "suggestion": spelling.suggest(query) if has_terms and (partial or not ranked) else None,
         "partial": partial,
         "took_ms": round((time.perf_counter() - started) * 1000, 2),
     }
+
+
+def _find(kind, query):
+    """Return (media ids with the best first, True if they miss a word, True if the query has words)."""
+    understood = understand(query)
+    groups = understood.groups
+    meanings = understood.meanings or [Meaning("", list(dict.fromkeys(group.all_terms()))) for group in groups]
+    terms = list(dict.fromkeys(term for meaning in meanings for term in meaning.terms))
+
+    in_phrases = {term for group in groups for term in group.phrase_terms()}
+    synonyms = {term: list(find_synonyms(term)) for term in terms if term not in in_phrases}
+    everything = [*terms, *(other for others in synonyms.values() for other in others)]
+    postings = _add_synonyms(_load_postings(kind, everything), terms, synonyms)
+    rows = _load_rows(kind, everything)
+    matches = _find_matches(groups, postings, rows)
+    partial = False
+    if not matches and can_relax(query, parse_query(query)):
+        total = db.session.query(db.func.count(Media.id)).filter(Media.kind == kind).scalar()
+        for meaning in meanings:
+            matches |= ranking.closest_matches(postings, meaning.needed, total) & rows.keys()
+        partial = bool(matches)
+    # Our robot learned this name before: "dark knight" is the page Batman, so its pictures fit.
+    page_id = db.session.query(Alias.page_id).filter_by(name=" ".join((query or "").lower().split()).rstrip("?!. ")).scalar()
+    if page_id:
+        more = _rows_of(kind).filter(Media.page_id == page_id)
+        rows.update({row.id: row for row in more})
+        matches |= {row.id for row in more}
+    return _rank(kind, matches, postings, rows, meanings, page_id), partial and not page_id, bool(terms)
 
 
 def _load_postings(kind, terms):
@@ -107,16 +149,20 @@ def _add_synonyms(counts, terms, synonyms):
     return postings
 
 
+def _rows_of(kind):
+    return (
+        db.session.query(
+            Media.id, Media.url, Media.word_count, Media.caption, Media.page_id, Page.title, Page.url.label("page_url")
+        )
+        .join(Media.page)
+        .filter(Media.kind == kind, Media.word_count > 0)
+    )
+
+
 def _load_rows(kind, terms):
     """Return {media_id: row} for everything that has at least one of the words."""
-    rows = (
-        db.session.query(Media.id, Media.url, Media.word_count, Media.caption, Page.title, Page.url.label("page_url"))
-        .join(Media.page)
-        .join(MediaPosting, MediaPosting.media_id == Media.id)
-        .filter(MediaPosting.kind == kind, MediaPosting.term.in_(terms), Media.word_count > 0)
-        .distinct()
-    )
-    return {row.id: row for row in rows}
+    with_a_word = db.session.query(MediaPosting.media_id).filter(MediaPosting.kind == kind, MediaPosting.term.in_(terms))
+    return {row.id: row for row in _rows_of(kind).filter(Media.id.in_(with_a_word))}
 
 
 def _find_matches(groups, postings, rows):
@@ -138,7 +184,7 @@ def _find_matches(groups, postings, rows):
     return matches
 
 
-def _rank(kind, matches, postings, rows):
+def _rank(kind, matches, postings, rows, meanings, page_id):
     """Return the ids, best first, with each picture only once."""
     if not matches:
         return []
@@ -149,18 +195,33 @@ def _rank(kind, matches, postings, rows):
     )
     lengths = {media_id: rows[media_id].word_count for media_id in matches}
     scores = ranking.bm25_scores(postings, lengths, total, average_length)
+    weights = [ranking.word_weights(postings, meaning.terms, total) for meaning in meanings]
+    fits = {}  # page title -> how well it fits, because many pictures are on one page
+    for media_id in scores:
+        row = rows[media_id]
+        if row.title not in fits:
+            words = tokenize(row.title)
+            fits[row.title] = max((ranking.title_fit(weight, words) for weight in weights), default=0)
+        # A picture on the page about the thing itself counts up to double.
+        scores[media_id] *= 1 + (1 if row.page_id == page_id else fits[row.title])
+        if SIDE_WORDS.intersection(tokenize(f"{row.caption} {words_in_file_name(row.url)}")) - set(postings):
+            scores[media_id] *= SIDE_WEIGHT
     scores = ranking.hold_back_practice_sites(scores, {media_id: rows[media_id].page_url for media_id in matches})
 
+    enough = WORTH_SHOWING * max(scores.values())
     best = {}  # the same picture is often on many pages, so keep only its best place
     for media_id in sorted(scores, key=lambda media_id: (-scores[media_id], media_id)):
-        best.setdefault(picture_key(rows[media_id].url), media_id)
+        if scores[media_id] >= enough or rows[media_id].page_id == page_id:
+            best.setdefault(picture_key(rows[media_id].url), media_id)
     return list(best.values())
 
 
 def _image_result(media, page):
+    """`caption` is None if the page says nothing about the picture. We never make one up."""
     return {
         "image_url": media.url,
-        "alt": media.caption or page.title or "",
+        "caption": media.caption or media.alt or None,
+        "alt": media.alt or media.caption or f"Picture on the page {page.title or page.url}",
         "page_url": page.url,
         "page_title": page.title or page.url,
         "width": media.width,

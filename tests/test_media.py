@@ -31,7 +31,7 @@ def test_picture_gets_its_full_address_caption_and_size():
         "<figcaption>Asleep <b>at home</b></figcaption></figure>"
     )
     assert cat == {
-        "kind": "image", "url": "https://pics.test/cat.jpg", "caption": "A cat Asleep at home",
+        "kind": "image", "url": "https://pics.test/cat.jpg", "caption": "Asleep at home", "alt": "A cat", "context": None,
         "width": 250, "height": 200,
     }
 
@@ -109,7 +109,7 @@ def test_sharpest_copy_of_a_picture_is_used():
 
 def test_two_sizes_of_a_wikipedia_picture_have_one_key():
     small = "https://upload.test/commons/thumb/a/ab/Cat.jpg/250px-Cat.jpg"
-    assert picture_key(small) == "https://upload.test/commons/a/ab/Cat.jpg"
+    assert picture_key(small) == "upload.test/commons/a/ab/Cat.jpg?"
     assert picture_key(small) == picture_key(small.replace("250px", "500px"))
 
 

@@ -47,11 +47,21 @@ Many pages can have your word, so which comes first? The judge gives points. Thi
 - **The word is rare:** more points. "Dinosaur" tells you more than "good".
 - **The page is very long:** fewer points, because long pages contain lots of words by luck.
 
-Then it adds **PageRank**, which means how popular a page is with other pages. The final score is 80% BM25 and 20% PageRank. Both are first squeezed to between 0 and 1, so they can be added fairly. This is why the last result can show a score of 0: it is the lowest of the pages that matched, not a bad match.
+Then it adds **PageRank**, which means how popular a page is with other pages. BM25 is 80% of this part and PageRank is 20%. Both are first squeezed to between 0 and 1, so they can be added fairly.
 
-Last comes the **title bonus**. If you type `new york` and a page is called "New York", that page is probably what you want, so it gets extra points. "New York City" gets a bit less, because only 2 of its 3 words match. Before this, a book that only mentioned The New York Times came first.
+Four things together make the score, and it is never more than 1:
 
-The practice bookshop (books.toscrape.com and quotes.toscrape.com) keeps only 40% of its points. Its books are made up for practice, so real websites come first.
+| Part | At most | The question it asks |
+| --- | --- | --- |
+| Title | 0.5 | Is the page **called** what you typed? A heading inside the page counts too, but only 60% as much |
+| Words and popularity | 0.4 | BM25 and PageRank, as above |
+| Close together | 0.1 | Do your words stand side by side? For "how to", is there a line that says the action and the thing: "crafted into doors"? |
+
+**A rare word says more.** For "minecraft door", "minecraft" is on few pages and "door" on many. So a page about doors at home does not win from a page about Minecraft.
+
+**Some pages keep only 40% of their points:** a Python manual when you ask about Windows, because it is a manual about something you did not name.
+
+**Not ten times the same website.** At most two of the first ten results come from one website. The others come after them, so nothing is lost. And the same page with two addresses is shown once.
 
 ### 4. `app/services/query_parser.py`: the question reader
 
@@ -76,6 +86,20 @@ The boss asks everyone else to do their job, in this order:
 
 If you type several plain words and **no page has them all**, the boss shows the pages with the most of your words and says so (`partial` is true). It never does this for `"phrases"`, `AND` or `OR`, because then you asked for something exact.
 
+### 5a. `understand.py`, `aliases.py` and `how_to.py`: what do you really want?
+
+You ask a friend: "How do I make a door in Minecraft?" Your friend knows three things. It must be about a **door** and about **Minecraft** (`needed`). "Make" is only a hint (`helpful`). And you want **steps**, not a story about doors (`kind`).
+
+- `understand.py` finds these three things. All, Images and Videos use the same rules.
+- `aliases.py` is a list, written by hand: `cr7 = Cristiano Ronaldo`. To teach it a new name, add a line.
+- `how_to.py` looks for the lines that tell you what to do. They must say the action and the thing, and there must be an order in them, such as "Select" or "To open a file". "The first pizzeria started making pizzas in 1738" has the right words, but it is history and not a recipe, so it is not an answer.
+
+**No answer is better than a wrong answer.** If no page tells it, the website says so, shows the page that comes closest and gives links to other search engines.
+
+### 5a-2. `snapshots.py`: the bookmark
+
+You look at page 1. Meanwhile the robot saves a new page, and all results move one place. Then page 2 would show something twice. So the boss keeps your list for 30 minutes and page 2 goes on in the same list. The lists are kept in memory, so they are gone when the app restarts.
+
 ### 5b. `app/services/media_search.py`: the picture and video finder
 
 It works like the boss, but for pictures and videos. The words of a picture are its caption (counts twice), its file name and the title of its page. BM25 gives the points here too. If one picture is on five pages, you see it once.
@@ -84,14 +108,14 @@ It works like the boss, but for pictures and videos. The words of a picture are 
 
 | File | What it does |
 | --- | --- |
-| `suggest_service.py` | Guesses while you type: "you" shows YouTube. It looks at website names, page titles and picture captions |
-| `quick_answer.py` | The box on top. If a Wikipedia or MedlinePlus page is called exactly what you typed, it shows what that is, a few sentences, the facts and related names |
+| `suggest_service.py` | The first line is always a search for exactly what you typed. Then websites, your own searches, searches that at least 3 people made, page titles and pictures |
+| `quick_answer.py` | The box on top. If a Wikipedia or MedlinePlus page is called exactly what you typed, it shows what that is, a few sentences, the facts and related names. For "how to", it shows the steps |
 | `questions.py` | Understands questions. "How old is Messi" is about **Messi**, and wants his **birthday**. It then looks in the fact box of his page. If the box doesn't say it, we show the normal card and never guess |
 | `synonyms.py` | A list, written by hand, of words that mean the same. "car" finds "automobile" too, but for half the points |
 | `instant.py` | Works out sums (`15*3`) and units (`5 km in miles`). It reads the sum piece by piece. It never runs what people type as code |
 | `topics.py` | Says which website belongs to which topic, for the filter buttons |
 
-**"Why this result?"** shows the points from the judge: for your words, for the popularity and for the title. Together they are the score.
+**"Why this result?"** shows the points from the judge: for your words, for the popularity, for the title and for words that stand close together. Together they are the score.
 
 **One new page, no waiting.** `add_to_index()` in `indexer.py` adds one page to the back of the book without writing the whole book again. A test checks that the result is the same as after a full re-index.
 
@@ -142,8 +166,12 @@ Someone types a search (C) -> search() finds and ranks the pages (B)
 
 **Why can't I find a page I just crawled?** Crawling only saves the page. It gets into the word list at the end of the crawl, or when you click Re-index. A page that the runner gets is added straight away.
 
+**Is the search good? How do you know?** `python scripts/report_card.py` asks it 20 questions and checks the first result. The answers are in `scripts/report_card.json`, and the search itself never reads that file. See [docs/TESTING.md](../docs/TESTING.md).
+
+**What made it slow?** One question to the database read every saved page, also the ones we did not need. Now it asks only for the pages it found. See [docs/PERFORMANCE.md](../docs/PERFORMANCE.md).
+
 **Can people search while the index is being rebuilt?** Yes. SQLite runs in **WAL** mode: new things are written in a second file first, so readers never wait. The swap at the end can hold up a search for about a second, because each search is also saved in the history.
 
 **Why not use `eval` for the sums?** `eval` runs any Python code. Somebody could type code that deletes our files.
 
-**What can't it do?** It only understands English, Urdu and numbers, so `C++` disappears. It knows only the synonyms on our list. Brackets in a search are ignored.
+**What can't it do?** It only understands English, Urdu and numbers. `C++` and `C#` are two special words we taught it. It knows only the synonyms on our list. Brackets in a search are ignored.

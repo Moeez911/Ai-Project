@@ -16,6 +16,7 @@ from urllib.parse import quote
 
 from app.config import Config
 from app.models import Alias, Link, Page, db
+from app.services.aliases import other_name
 from app.services.crawler import PoliteFetcher, Scope, main_address, make_soup, normalize_url, save_page
 from app.services.indexer import add_to_index
 from app.services.instant import find_instant
@@ -68,7 +69,7 @@ def find_topic(query):
 def find_alias(query):
     """Return the id of the page this name belongs to, or None."""
     topic = find_topic(query)
-    row = db.session.query(Alias.page_id).filter_by(name=topic.lower()).first() if topic else None
+    row = db.session.query(Alias.page_id).join(Page, Page.id == Alias.page_id).filter(Alias.name == topic.lower()).first() if topic else None
     return row[0] if row else None
 
 
@@ -108,17 +109,21 @@ def _names_to_try(topic):
 def learn(query, try_parts=True):
     """Look up the topic. Return {"status", "title", "page_id"}.
 
-    try_parts: if there is no article "Batman actors", is "Batman" good enough?
+    try_parts: if there is no article "Batman actors", is "Batman" good enough? Never for a
+    question such as "how to make a door in Minecraft": an article about doors does not help.
 
-    status is "found", "meanings" (the word means many things), "nothing" or "busy".
+    status is "found" (a page was saved, which does not mean that it answers the question),
+    "meanings" (the word means many things), "nothing" or "busy".
     """
     topic = find_topic(query)
     if topic is None or not can_learn(query):
         return {"status": "meanings" if known_meanings(query) else "nothing"}
     if not _one_reader.acquire(timeout=WAIT_SECONDS):
         return {"status": "busy"}
+    try_parts = try_parts and wanted_fact(query) != "nothing"
     try:
-        for name, whole in _names_to_try(topic):
+        # "cr7" has no article of its own, but we know that he is Cristiano Ronaldo.
+        for name, whole in _names_to_try(other_name(topic) or topic):
             found = _read(name) if whole or try_parts else None
             if found is None:
                 continue

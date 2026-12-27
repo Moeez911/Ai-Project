@@ -2,10 +2,11 @@
 import re
 
 from app.models import Page, db
+from app.services.how_to import find_steps
 from app.services.media_search import first_images
 from app.services.page_facts import main_facts
-from app.services.questions import find_fact
-from app.services.topics import host_of
+from app.services.questions import EXACT_FACTS, find_fact
+from app.services.topics import host_of, subject_of
 
 GOOD_SOURCES = {"simple.wikipedia.org", "ur.wikipedia.org", "en.wikipedia.org", "medlineplus.gov"}
 MAX_LETTERS = 320
@@ -18,29 +19,52 @@ def find_quick_answer(page_ids, wanted=None):
     """Return the answer from the best of these pages, or None.
 
     The pages are the best results whose title is exactly what was typed. `wanted` is the
-    fact somebody asks for, such as "age", see questions.py.
+    fact somebody asks for, such as "age", see questions.py. "How old is Batman?" gets no
+    answer if the page does not say it: an answer to another question is no answer.
     """
-    pages = {page.id: page for page in db.session.query(Page).filter(Page.id.in_(page_ids))}
+    pages = _load(page_ids)
     # A page with facts says more than one without, so it goes first. The order is kept otherwise.
-    for page_id in sorted(page_ids, key=lambda page_id: not pages[page_id].facts):
+    for page_id in sorted(pages, key=lambda page_id: not pages[page_id].facts):
         page = pages[page_id]
-        host = host_of(page.url)
-        text = short_answer(page) if host in GOOD_SOURCES else None
-        if text:
-            return {
-                "page_id": page_id,
-                "title": page.title,
-                "description": page.description,
-                "text": text,
-                "fact": find_fact(page.facts or [], wanted),
-                "facts": main_facts(page.facts or []),
-                "related": page.related or [],
-                "image": first_images([page_id]).get(page_id),
-                "url": page.url,
-                "host": host,
-                "can_be_simpler": host == "en.wikipedia.org",
-            }
+        text = short_answer(page) if host_of(page.url) in GOOD_SOURCES else None
+        fact = find_fact(page.facts or [], wanted)
+        if text and (fact or wanted not in EXACT_FACTS):
+            return _answer(page, text, "about", fact)
     return None
+
+
+def find_how_to_answer(understood, page_ids):
+    """Return the part of the best page that tells how to do it, or None if no page does."""
+    for page in _load(page_ids).values():
+        text = find_steps(understood, page, subject_of(page.url))
+        if text:
+            return _answer(page, text, "steps")
+    return None
+
+
+def _load(page_ids):
+    """Return {page id: page} in the order of page_ids."""
+    pages = {page.id: page for page in db.session.query(Page).filter(Page.id.in_(page_ids))}
+    return {page_id: pages[page_id] for page_id in page_ids if page_id in pages}
+
+
+def _answer(page, text, kind, fact=None):
+    host = host_of(page.url)
+    about = kind == "about"
+    return {
+        "kind": kind,  # "about": who or what something is. "steps": how to do something.
+        "page_id": page.id,
+        "title": page.title,
+        "description": page.description if about else None,
+        "text": text,
+        "fact": fact,
+        "facts": main_facts(page.facts or []) if about else [],
+        "related": (page.related or []) if about else [],
+        "image": first_images([page.id]).get(page.id),
+        "url": page.url,
+        "host": host,
+        "can_be_simpler": about and host == "en.wikipedia.org",
+    }
 
 
 def short_answer(page):

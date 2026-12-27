@@ -36,17 +36,19 @@ def pages(app):
 # ---------- Suggestions ----------
 
 def test_suggestions_have_websites_pages_and_pictures(pages, client):
-    assert client.get("/api/suggest?q=you").json["suggestions"][0]["title"] == "YouTube"
+    first, second = client.get("/api/suggest?q=you").json["suggestions"][:2]
+    assert (first["kind"], first["title"]) == ("search", "you")  # what was typed always comes first
+    assert (second["kind"], second["title"]) == ("site", "YouTube")
     found = client.get("/api/suggest?q=LAH").json["suggestions"]
     assert {(item["kind"], item["title"]) for item in found} >= {("page", "Lahore"), ("image", "Lahore Fort")}
-    assert get_suggestions("2+3")[0]["title"] == "2+3 = 5"
+    assert get_suggestions("2+3")[1]["title"] == "2+3 = 5"
 
 
 def test_suggestions_are_not_history_and_empty_is_fine(pages, client):
     for typed in ("", "  ", "%", "_", "'", "x" * 5000):
         assert client.get("/api/suggest", query_string={"q": typed}).status_code == 200
     assert client.get("/api/suggest").json == {"suggestions": []}
-    assert get_suggestions("%") == []
+    assert [item["kind"] for item in get_suggestions("%")] == ["search"]
     assert db.session.query(Query).count() == 0
 
 
