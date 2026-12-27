@@ -59,6 +59,63 @@ def rebuild_index():
             sys.setswitchinterval(normal)
 
 
+def add_to_index(page_id, wait_seconds=5):
+    """Add one new or changed page to the index, without counting all the others again.
+
+    Return False if the index is being rebuilt right now, which takes too long to wait for.
+    """
+    if not _one_at_a_time.acquire(timeout=wait_seconds):
+        return False
+    try:
+        _add_page(page_id)
+        db.session.commit()
+        return True
+    except Exception:
+        db.session.rollback()
+        raise
+    finally:
+        _one_at_a_time.release()
+
+
+def _add_page(page_id):
+    # Take the page out first, in case it is already in the index.
+    old_ids = [term_id for (term_id,) in db.session.query(Posting.term_id).filter_by(page_id=page_id)]
+    db.session.query(Posting).filter_by(page_id=page_id).delete()
+    media_ids = [media_id for (media_id,) in db.session.query(Media.id).filter_by(page_id=page_id)]
+    gone = MediaPosting.media_id.notin_(db.session.query(Media.id))  # pictures that are no longer on the page
+    db.session.query(MediaPosting).filter(MediaPosting.media_id.in_(media_ids) | gone).delete()
+    for start in range(0, len(old_ids), 500):
+        part = Term.id.in_(old_ids[start:start + 500])
+        db.session.query(Term).filter(part).update({Term.doc_freq: Term.doc_freq - 1}, synchronize_session=False)
+
+    page = db.session.get(Page, page_id)
+    frequencies, positions = index_page(page.title, page.content)
+    words = list(frequencies)
+    term_ids = {}
+    for start in range(0, len(words), 500):  # SQLite does not like very long questions
+        known = db.session.query(Term.term, Term.id).filter(Term.term.in_(words[start:start + 500]))
+        term_ids.update((term, term_id) for term, term_id in known)
+    known_ids = list(term_ids.values())
+    for start in range(0, len(known_ids), 500):
+        part = Term.id.in_(known_ids[start:start + 500])
+        db.session.query(Term).filter(part).update({Term.doc_freq: Term.doc_freq + 1}, synchronize_session=False)
+
+    new_ids = count((db.session.query(db.func.max(Term.id)).scalar() or 0) + 1)
+    new_rows = [{"id": next(new_ids), "term": word, "doc_freq": 1} for word in words if word not in term_ids]
+    term_ids.update((row["term"], row["id"]) for row in new_rows)
+    db.session.bulk_insert_mappings(Term, new_rows)
+    db.session.bulk_insert_mappings(Posting, [
+        {"term_id": term_ids[word], "page_id": page_id, "term_freq": times, "positions": positions[word]}
+        for word, times in frequencies.items()
+    ])
+    media_posting_rows, media_count_rows = build_media_rows(page_id)
+    db.session.bulk_insert_mappings(MediaPosting, media_posting_rows)
+    db.session.bulk_update_mappings(Media, media_count_rows)
+    page.word_count = sum(frequencies.values())
+    # The real PageRank comes with the next full re-index. Until then the page counts as an average one.
+    page.pagerank = page.pagerank or 1 / db.session.query(db.func.count(Page.id)).scalar()
+
+
 def _make_new_tables():
     """Make empty tables terms_new, postings_new and media_postings_new. Return {old name: new table}."""
     copies = MetaData()

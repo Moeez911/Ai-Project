@@ -3,32 +3,34 @@
 {% block title %}{{ query }} - Mini Search Engine{% endblock %}
 {% block content %}
 <h1 class="visually-hidden">Search results</h1>
-{% include "_tabs.html" %}
-{% include "_filters.html" %}
-{% set saved = saved_ids() %}
-<div class="columns" {% if page == 1 %}data-remember="{{ query }}"{% endif %}>
-  <div>
-    {% include "_answers.html" %}
+<div class="column" {% if page == 1 %}data-remember="{{ query }}"{% endif %}>
+  <div class="tabs-row">{% include "_tabs.html" %}{% include "_filters.html" %}</div>
+  {% if answer.learn and not learned %}{% include "_learning.html" %}{% endif %}
+  {% include "_answers.html" %}
+  {% set saved = saved_ids() %}
+  {% if answer.results %}
     {% include "_summary.html" %}
     {% for result in answer.results %}
-      {{ result_card(result, query, highlight, saved.get(result.url)) }}
+      {# The box above already shows this page. #}
+      {% if not answer.quick or answer.quick.page_id != result.page_id %}{{ result_card(result, query, highlight, saved.get(result.url)) }}{% endif %}
       {# The pictures and videos come after the third result, so the best pages stay on top. #}
       {% if loop.index == 3 or (loop.last and loop.index < 3) %}{% include "_media_rows.html" %}{% endif %}
-    {% else %}
-      {% include "_nothing_found.html" %}
-      {% include "_media_rows.html" %}
     {% endfor %}
-  </div>
-  {# "5 km in miles" is a sum, not a topic, so related searches make no sense there. #}
-  {% if not answer.instant %}{% include "_panel.html" %}{% endif %}
-  <div class="more">
-    <div data-more></div>
-    {% include "_pagination.html" %}
-  </div>
+    {% if not answer.quick and not answer.instant %}{% include "_related.html" %}{% endif %}
+  {% else %}
+    <div id="nothing-found">
+      {% include "_summary.html" %}
+      {% if not answer.meanings %}{% include "_nothing_found.html" %}{% endif %}
+    </div>
+    {% include "_media_rows.html" %}
+  {% endif %}
+  <div data-more></div>
+  {% include "_pagination.html" %}
 </div>
 {% include "_viewer.html" %}
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='media.js') }}"></script>
 <script src="{{ url_for('static', filename='results.js') }}"></script>
+<script src="{{ url_for('static', filename='learn.js') }}"></script>
 {% endblock %}

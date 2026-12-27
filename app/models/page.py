@@ -14,6 +14,11 @@ class Page(db.Model):
     status_code = db.Column(db.Integer)
     crawled_at = db.Column(db.DateTime)
     pagerank = db.Column(db.Float, default=0.0)
+    # What page_facts.py found out. Empty for pages that were saved before these columns existed.
+    description = db.Column(db.String(200))  # "DC Comics superhero"
+    summary = db.Column(db.Text)             # the first paragraphs, without menus and boxes
+    facts = db.Column(db.JSON)               # [["Created by", "Bob Kane, Bill Finger"], ...]
+    related = db.Column(db.JSON)             # ["Superhero", "DC Comics", ...]
     crawl_job_id = db.Column(db.Integer, db.ForeignKey("crawl_jobs.id"))
 
     crawl_job = db.relationship("CrawlJob", back_populates="pages")

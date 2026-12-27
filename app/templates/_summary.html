@@ -1,16 +1,13 @@
 {# The lines above the results: how many, how fast, and "Did you mean". #}
-<p class="summary">
-  About {{ "{:,}".format(answer.total) }} result{{ "" if answer.total == 1 else "s" }}
-  ({{ "%.2f"|format(answer.took_ms / 1000) }} s)
-</p>
-{% if answer.suggestion and not answer.instant %}
+{% if answer.total %}
+  <p class="summary">
+    {{ "{:,}".format(answer.total) }} result{{ "" if answer.total == 1 else "s" }} in {{ "%.2f"|format(answer.took_ms / 1000) }} s
+    {%- if answer.synonyms %}, also for {% for item in answer.synonyms %}{{ item.also|join(", ") }}{{ ", " if not loop.last }}{% endfor %}{% endif %}
+  </p>
+{% endif %}
+{% if answer.suggestion and not answer.instant and not answer.quick %}
   <p class="suggestion">Did you mean <a href="{{ url_for(section, q=answer.suggestion) }}">{{ answer.suggestion }}</a>?</p>
 {% endif %}
 {% if answer.partial and answer.results and not answer.instant %}
-  <p class="surface note">Nothing has all your words. These results have some of them.</p>
-{% endif %}
-{% if answer.synonyms %}
-  <p class="summary">Also searched:
-    {% for item in answer.synonyms %}{{ item.also|join(", ") }}{{ ", " if not loop.last }}{% endfor %}
-  </p>
+  <p class="summary">Nothing has all your words. These results have some of them.</p>
 {% endif %}

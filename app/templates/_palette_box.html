@@ -4,9 +4,9 @@
   {{ icon("search") }}
   <input type="text" name="q" value="{{ query if error else '' }}" role="combobox" aria-expanded="true"
          aria-controls="palette-list" aria-autocomplete="list" aria-label="Search or jump to a page"
-         placeholder="{{ {'search.images': 'Search images', 'search.videos': 'Search videos'}.get(section, 'Search or jump to a page') }}"
+         placeholder="{{ {'search.images': 'Search images', 'search.videos': 'Search videos'}.get(section, 'Search anything') }}"
          maxlength="200" required autocomplete="off" dir="auto" autofocus>
   {% include "_voice_button.html" %}
-  <kbd>{{ key }}</kbd>
+  {% if key %}<kbd>{{ key }}</kbd>{% endif %}
 </form>
 <ul id="palette-list" role="listbox" aria-label="Commands"></ul>

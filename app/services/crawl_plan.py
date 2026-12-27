@@ -22,6 +22,10 @@ WIKI_TOPICS = """
     Animal Cat Dog Bird Lion Dinosaur Shark Plant Food Pizza Rice
     Computer Internet Artificial_intelligence JavaScript Robot Smartphone Google Apple_Inc. Programming_language
     Car Aircraft Train Money Business Elon_Musk Imran_Khan
+    Batman Superman Spider-Man Iron_Man Wonder_Woman Superhero Joker_(character) DC_Comics Marvel_Comics
+    Star_Wars Titanic_(1997_movie) Pokémon Naruto Disney Netflix Virat_Kohli Neymar MrBeast
+    Muhammad_Ali_Jinnah Allama_Iqbal Malala_Yousafzai Abdul_Sattar_Edhi Mahatma_Gandhi Nelson_Mandela Bill_Gates Isaac_Newton
+    Turkey Saudi_Arabia Germany Brazil Egypt Mount_Everest K2 Pacific_Ocean Tiger Elephant Tea
 """.split()
 
 # Lists of free videos on Wikimedia Commons.

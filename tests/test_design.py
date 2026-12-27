@@ -1,4 +1,4 @@
-"""The parts behind the new design: website labels, the side panel and the tabs."""
+"""The parts behind the new design: website labels, related searches and the tabs."""
 import pytest
 from flask import render_template
 
@@ -18,10 +18,10 @@ def test_site_info():
 
 def test_related_searches_always_find_something(app, add_pages):
     add_pages("python snake jungle", "python snake code", "java coffee beans")
-    panel = related_service.get_panel("python", search("python")["results"])
-    assert panel["searches"][0] == "python snake"
-    assert not any("java" in text or "coffee" in text for text in panel["searches"])
-    assert all(search(text)["total"] for text in panel["searches"])
+    related = related_service.related_searches("python", [result["page_id"] for result in search("python")["results"]])
+    assert related[0] == "python snake"
+    assert not any("java" in text or "coffee" in text for text in related)
+    assert all(search(text)["total"] for text in related)
 
 
 def test_words_on_every_result_are_not_related_searches(app, add_pages):
@@ -31,21 +31,14 @@ def test_words_on_every_result_are_not_related_searches(app, add_pages):
     assert related[0] == "python lists"
 
 
-def test_other_ways_only_for_plain_searches():
-    assert [way["query"] for way in related_service.other_ways("new york")] == ['"new york"', "new OR york"]
-    for query in ("python", '"new york"', "python OR java"):
-        assert related_service.other_ways(query) == []
-
-
-def test_panel_is_on_the_results_page(app, add_pages):
+def test_related_searches_are_on_the_results_page(app, add_pages):
     add_pages("python snake", "python snake")
     page = app.test_client().get("/search?q=python").text
     assert 'href="/search?q=python+snake"' in page or 'href="/search?q=python%20snake"' in page
-    assert "Websites on this page" in page
 
 
-def test_search_without_results_has_an_empty_panel(app):
-    assert related_service.get_panel("nothing", []) == {"searches": [], "other_ways": [], "sites": []}
+def test_search_without_results_has_no_related_searches(app):
+    assert related_service.related_searches("nothing", []) == []
 
 
 @pytest.mark.parametrize("template, result", [

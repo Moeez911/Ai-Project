@@ -22,6 +22,8 @@
   {%- elif name == "left" %}<path d="m14 6-6 6 6 6"/>
   {%- elif name == "right" %}<path d="m10 6 6 6-6 6"/>
   {%- elif name == "globe" %}<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/>
+  {%- elif name == "dots" %}<circle class="fill" cx="6" cy="12" r="1"/><circle class="fill" cx="12" cy="12" r="1"/><circle class="fill" cx="18" cy="12" r="1"/>
+  {%- elif name == "question" %}<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.6a2.4 2.4 0 1 1 3.6 2.1c-.9.5-1.3 1-1.3 1.9M12 16.6v.1"/>
   {%- elif name == "close" %}<path d="m6 6 12 12M18 6 6 18"/>
   {%- endif %}
 </svg>
@@ -41,40 +43,42 @@
 <span class="favicon tint-{{ site.tint }}" aria-hidden="true">{{ site.letter }}<img src="{{ site.icon }}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
 {% endmacro %}
 
+{# "Captain (cricket)" is shown as "Captain". #}
+{% macro short_name(name) %}{{ name.split(" (")[0] }}{% endmacro %}
+
 {# One web page in the results. Also used for the closest pages when nothing was found. #}
 {% macro result_card(result, query, highlight, saved_id) %}
 {% set web = result.url|site %}
-<article class="surface result" data-card>
-  <div class="result-site">
-    {{ favicon(web) }}
-    <span class="site-name">{{ web.name }}</span>
-    <span class="site-path">{{ web.path }}</span>
-    <span class="score" title="How well this page matches, from 0 to 1">{{ "%.4f"|format(result.score) }}</span>
-  </div>
+<article class="result" data-card>
   <div class="result-body">
     <div>
-      <h2 dir="auto"><a class="stretched-link" href="{{ result.url }}">{{ highlight(result.title, query) }}</a></h2>
+      <p class="result-site">{{ favicon(web) }}<span>{{ web.name }}</span></p>
+      <h2 dir="auto"><a href="{{ result.url }}">{{ highlight(result.title, query) }}</a></h2>
       <p dir="auto">{{ highlight(result.snippet, query) }}</p>
     </div>
     {% if result.thumbnail %}<img class="thumbnail" src="{{ result.thumbnail }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
   </div>
-  <div class="result-actions">
-    {# A normal form. results.js sends it without leaving the page. #}
-    <form method="post" action="{{ url_for('saved.save') }}" data-save {% if saved_id %}data-saved-id="{{ saved_id }}"{% endif %}>
-      <input type="hidden" name="url" value="{{ result.url }}">
-      <input type="hidden" name="name" value="{{ result.title[:60] }}">
-      <button class="small-button" aria-pressed="{{ 'true' if saved_id else 'false' }}">{{ icon("star") }}<span>{{ "Saved" if saved_id else "Save" }}</span></button>
-    </form>
-    <button class="small-button" data-preview="{{ url_for('api.preview', page_id=result.page_id) }}" data-page="{{ result.url }}">{{ icon("eye") }}<span>Preview</span></button>
-    {% if result.why %}{{ why(result) }}{% endif %}
-  </div>
+  {# Everything you can do with a result is behind one button, so the page stays calm. #}
+  <details class="menu result-menu" name="menu">
+    <summary aria-label="More about {{ result.title }}" title="More">{{ icon("dots") }}</summary>
+    <div class="menu-box">
+      {# A normal form. results.js sends it without leaving the page. #}
+      <form method="post" action="{{ url_for('saved.save') }}" data-save {% if saved_id %}data-saved-id="{{ saved_id }}"{% endif %}>
+        <input type="hidden" name="url" value="{{ result.url }}">
+        <input type="hidden" name="name" value="{{ result.title[:60] }}">
+        <button class="menu-line" aria-pressed="{{ 'true' if saved_id else 'false' }}">{{ icon("star") }}<span>{{ "Saved" if saved_id else "Save" }}</span></button>
+      </form>
+      <button class="menu-line" data-preview="{{ url_for('api.preview', page_id=result.page_id) }}" data-page="{{ result.url }}">{{ icon("eye") }}<span>Preview</span></button>
+      {% if result.why %}{{ why(result) }}{% endif %}
+    </div>
+  </details>
 </article>
 {% endmacro %}
 
 {# <details> opens and closes without any JavaScript. #}
 {% macro why(result) %}
 <details class="why">
-  <summary class="small-button">Why this result?</summary>
+  <summary class="menu-line">{{ icon("question") }}<span>Why this result?</span></summary>
   <div class="why-box">
     {% if result.why.matched %}
       <p>

@@ -19,6 +19,7 @@ from app.config import Config
 from app.models import CrawlJob, Link, Media, Page, db, utc_now
 from app.services.indexer import rebuild_index
 from app.services.media_parser import find_media
+from app.services.page_facts import find_about
 from app.services.safe_requests import make_session
 
 logger = logging.getLogger(__name__)
@@ -113,9 +114,15 @@ class Scope:
 
 # ---------- Reading a page ----------
 
-def parse_page(html, url, encoding=None):
-    """Return (title, clean text, list of full link URLs, pictures and videos) for one page."""
-    soup = BeautifulSoup(html, "html.parser", from_encoding=encoding)
+def make_soup(response):
+    """Turn the HTML of a page into a tree of tags."""
+    header = response.headers.get("Content-Type", "").lower()
+    encoding = response.encoding if "charset" in header else None  # None = look inside the page
+    return BeautifulSoup(response.content, "html.parser", from_encoding=encoding)
+
+
+def parse_page(soup, url):
+    """Return (title, clean text, list of full link URLs, pictures and videos). This takes the soup apart."""
     title = " ".join(soup.title.get_text().split()) if soup.title else ""
     title = SITE_NAME.sub("", title).removeprefix("Category:")
 
@@ -267,9 +274,9 @@ class PoliteFetcher:
 
 def save_page(job_id, url, depth, response, scope):
     """Save one page and its links. Return the full link URLs found on it."""
-    header = response.headers.get("Content-Type", "").lower()
-    encoding = response.encoding if "charset" in header else None  # None = look inside the page
-    title, content, links, media = parse_page(response.content, response.url, encoding)
+    soup = make_soup(response)
+    about = find_about(soup)
+    title, content, links, media = parse_page(soup, response.url)
     links = list(dict.fromkeys(scope.prefer_https(link) for link in links))
 
     page = db.session.query(Page).filter_by(url=url).first()
@@ -279,6 +286,8 @@ def save_page(job_id, url, depth, response, scope):
     page.title = title
     page.content = content
     page.word_count = len(content.split())
+    page.description, page.summary = about["description"], about["summary"]
+    page.facts, page.related = about["facts"], about["related"]
     page.depth = depth
     page.status_code = response.status_code
     page.crawled_at = utc_now()

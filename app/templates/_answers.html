@@ -1,5 +1,5 @@
-{# The direct answers above the results: a sum or unit, or a short text about the search. #}
-{% from "_macros.html" import favicon %}
+{# The direct answers above the results: a sum or unit, or who or what something is. #}
+{% from "_macros.html" import short_name %}
 {% if answer.instant %}
   <section class="surface instant" aria-label="Answer">
     <p>{{ answer.instant.input }} =</p>
@@ -7,13 +7,36 @@
   </section>
 {% endif %}
 {% if answer.quick %}
-  {% set web = answer.quick.url|site %}
+  {% set quick = answer.quick %}
   <section class="surface quick" aria-label="Quick answer">
-    <div>
-      <h2 dir="auto">{{ answer.quick.title }}</h2>
-      <p dir="auto">{{ answer.quick.text }}</p>
-      <a href="{{ answer.quick.url }}">{{ favicon(web) }}From {{ web.name }}</a>
+    <div class="quick-top">
+      <div>
+        <h2 dir="auto"><a href="{{ quick.url }}">{{ quick.title }}</a></h2>
+        {% if quick.description %}<p class="quick-kind" dir="auto">{{ quick.description }}</p>{% endif %}
+        {% if quick.fact %}<p class="quick-fact" dir="auto"><span>{{ quick.fact[0] }}</span>{{ quick.fact[1] }}</p>{% endif %}
+        {# "Simpler words" changes this text, see learn.js. #}
+        <p dir="auto" id="quick-text" aria-live="polite">{{ quick.text }}</p>
+      </div>
+      {% if quick.image %}<img src="{{ quick.image }}" alt="" referrerpolicy="no-referrer">{% endif %}
     </div>
-    {% if answer.quick.image %}<img src="{{ answer.quick.image }}" alt="" referrerpolicy="no-referrer">{% endif %}
+    {% if quick.facts %}
+      <dl class="facts">{% for name, value in quick.facts %}<div><dt dir="auto">{{ name }}</dt><dd dir="auto">{{ value }}</dd></div>{% endfor %}</dl>
+    {% endif %}
+    {% if quick.related %}
+      <div class="filters" role="group" aria-label="Related">
+        {% for name in quick.related[:5] %}<a class="filter" dir="auto" href="{{ url_for('search.results', q=name) }}">{{ short_name(name) }}</a>{% endfor %}
+      </div>
+    {% endif %}
+    <p class="quick-foot">
+      <span>From {{ quick.host }}{% if learned %}. Our robot read it just now{% endif %}</span>
+      {% if quick.can_be_simpler %}<button class="small-button" id="simpler" data-url="{{ url_for('api.simple', page_id=quick.page_id) }}" aria-pressed="false">Simpler words</button>{% endif %}
+    </p>
+  </section>
+{% elif answer.meanings %}
+  <section class="surface instant" aria-label="Which one do you mean?">
+    <h2>Which <span dir="auto">{{ query }}</span> do you mean?</h2>
+    <div class="filters">
+      {% for name in answer.meanings %}<a class="filter" dir="auto" href="{{ url_for('search.results', q=name) }}">{{ name }}</a>{% endfor %}
+    </div>
   </section>
 {% endif %}

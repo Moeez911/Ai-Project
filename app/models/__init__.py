@@ -26,6 +26,7 @@ def utc_now():
 
 
 # These imports come after `db` because each model file imports `db` from here.
+from app.models.alias import Alias  # noqa: E402
 from app.models.crawl_job import CrawlJob  # noqa: E402
 from app.models.link import Link  # noqa: E402
 from app.models.media import Media  # noqa: E402
@@ -39,6 +40,6 @@ from app.models.term import Term  # noqa: E402
 from app.models.user import User  # noqa: E402
 
 __all__ = [
-    "db", "utc_now", "CrawlJob", "Link", "Media", "MediaPosting", "Page", "Posting", "Query", "SavedSite",
+    "db", "utc_now", "Alias", "CrawlJob", "Link", "Media", "MediaPosting", "Page", "Posting", "Query", "SavedSite",
     "SiteRequest", "Term", "User",
 ]

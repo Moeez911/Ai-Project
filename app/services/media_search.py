@@ -18,10 +18,12 @@ CAPTION_WEIGHT = 2  # the caption is about this picture, the page title only abo
 
 # ---------- Building the index ----------
 
-def build_media_rows():
-    """Return (posting rows, word counts) for every picture and video."""
+def build_media_rows(page_id=None):
+    """Return (posting rows, word counts) for every picture and video, or only for those on one page."""
     posting_rows, count_rows = [], []
     query = db.session.query(Media.id, Media.kind, Media.url, Media.caption, Page.title).join(Media.page)
+    if page_id is not None:
+        query = query.filter(Media.page_id == page_id)
     for media_id, kind, url, caption, page_title in query:
         words = Counter(tokenize(page_title))
         # A YouTube address has no words in it, so only our own kind of file name is read.

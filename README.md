@@ -53,7 +53,13 @@ The full crawl starts again by itself when the last one is a week old. The websi
 
 Anybody who is logged in can ask for a website at **Add a website**. After an admin says yes, up to 50 of its pages are read and can be searched.
 
-The search engine knows only the pages it has crawled. It cannot find everything that Google can.
+## Ask about something new
+
+Search for `batman`, even if no saved page is about him. The robot opens the Wikipedia article with that name, saves it, adds it to the index and shows who he is, usually in 2 to 4 seconds. The next time the answer is there at once. This needs the internet. A few related pages are read afterwards.
+
+A word with more than one meaning, such as `mercury`, gives a choice. Questions such as `how old is messi`, `capital of france` or `who founded microsoft` show the fact in big letters, if it is in the fact box of the article. **Simpler words** on the answer shows the same thing in easy English.
+
+The robot only opens the article with the name you typed. It does not use another search engine, so it cannot find everything that Google can.
 
 ## JSON API
 
@@ -64,6 +70,8 @@ The full list, with a button to try each call, is at http://localhost:5000/apido
 | `GET /api/search?q=&page=&site=&topic=` | anyone | search results |
 | `GET /api/suggest?q=` | anyone | suggestions for the letters typed so far |
 | `GET /api/preview/<page id>` | anyone | the start of a saved page |
+| `POST /api/learn` with `q` | anyone | reads about a topic we don't know yet: `found`, `meanings`, `nothing` or `busy` |
+| `GET /api/simple/<page id>` | anyone | the answer in easier words |
 | `GET /api/images?q=&page=` | anyone | pictures |
 | `GET /api/videos?q=&page=` | anyone | videos |
 | `GET /api/history` | logged in | your last 50 searches |

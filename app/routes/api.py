@@ -4,7 +4,7 @@ The text under each --- is read by flasgger, which makes the page at /apidocs/.
 """
 from flask import Blueprint, abort, current_app, g, jsonify, request
 
-from app.services import history_service
+from app.services import history_service, learn_service
 from app.services.crawler import create_job, start_in_background
 from app.services.indexer import rebuild_index
 from app.services.media_search import search_images, search_videos
@@ -44,6 +44,42 @@ def search_pages():
     if page == 1 and not site and not topic:
         history_service.save_search(query, answer["total"], g.user.id if g.user else None)
     return jsonify(answer)
+
+
+@api_bp.post("/learn")
+def learn():
+    """Let the robot read about a topic that we don't know yet
+    ---
+    tags: [Search]
+    parameters:
+      - {name: q, in: query, type: string, required: true, description: "What to read about, such as batman"}
+    responses:
+      200: {description: "status: found, meanings, nothing or busy. Search again if it is found or meanings"}
+      400: {description: The query is wrong}
+    """
+    query, _ = _read_search()
+    have = search(query)
+    answer = learn_service.learn(query, try_parts=have["partial"] or have["total"] < 3)
+    if answer["status"] == "found":
+        learn_service.learn_more_in_background(current_app._get_current_object(), answer["page_id"])
+    return jsonify(answer)
+
+
+@api_bp.get("/simple/<int:page_id>")
+def simple(page_id):
+    """The same answer in easier words, from Simple English Wikipedia
+    ---
+    tags: [Search]
+    parameters:
+      - {name: page_id, in: path, type: integer, required: true}
+    responses:
+      200: {description: text}
+      404: {description: There is no easier version}
+    """
+    text = learn_service.simple_words(page_id)
+    if text is None:
+        abort(404)
+    return jsonify(text=text)
 
 
 @api_bp.get("/images")
@@ -114,9 +150,9 @@ def preview(page_id):
 
 
 def _read_search():
-    """Return (query, page) from the address, or answer with error 400."""
+    """Return (query, page) from the address or the form, or answer with error 400."""
     try:
-        return validate_query(request.args.get("q")), validate_page(request.args.get("page"))
+        return validate_query(request.values.get("q")), validate_page(request.values.get("page"))
     except ValueError as error:
         abort(400, str(error))
 
