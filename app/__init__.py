@@ -19,7 +19,7 @@ from app.utils.upgrade import add_missing_columns, add_missing_indexes
 
 API_DOCS = {
     "info": {
-        "title": "Mini Search Engine API",
+        "title": "Pear API",
         "description": "Log in on the website first to try the admin and history calls.",
         "version": "1.0",
     },
@@ -62,10 +62,8 @@ def create_app(config=None):
     @app.context_processor
     def share_sections():
         """Tell the templates which tabs there are and which one is open."""
-        # On the home page the tab is in the address: /?tab=images
-        wanted = f"search.{request.args['tab']}" if "tab" in request.args else request.endpoint
-        is_section = wanted in [name for name, _, _ in SECTIONS]
-        return {"sections": SECTIONS, "section": wanted if is_section else "search.results"}
+        is_section = request.endpoint in [name for name, _, _ in SECTIONS]
+        return {"sections": SECTIONS, "section": request.endpoint if is_section else "search.results"}
 
     app.add_template_filter(site_info, "site")
     app.add_template_filter(group_by_folder, "by_folder")

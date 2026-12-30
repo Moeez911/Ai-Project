@@ -6,7 +6,6 @@ Nobody ever sees the searches of somebody else.
 from app.models import Query, db
 
 CATEGORIES = ("all", "images", "videos")
-ENOUGH_PEOPLE = 3  # a search is only suggested to others after this many different people made it
 
 
 def save_search(query_text, results_count, user=None, category="all"):
@@ -53,31 +52,23 @@ def set_saving(user, on):
     db.session.commit()
 
 
-def own_searches(user_id, letters, limit=3):
-    """Return this user's own earlier searches that start with these letters, newest first."""
-    text = db.func.lower(Query.query_text)
-    rows = (
-        db.session.query(db.func.max(Query.query_text))
-        .filter(Query.user_id == user_id, text.startswith(letters.lower(), autoescape=True))
-        .group_by(text).order_by(db.func.max(Query.id).desc()).limit(limit)
-    )
-    return [query for (query,) in rows]
+def earlier_searches(user, typed, limit=5):
+    """Return this user's own searches that have a word starting with what is typed, newest first.
 
-
-def common_searches(letters, limit=3):
-    """Return searches that start with these letters and that found something for several people.
-
-    Only searches of logged-in people count, because only those can be told apart. So one person
-    who types a private thing ten times never puts it on somebody else's screen.
+    Nothing typed, or a history that is switched off, gives an empty list.
     """
+    letters = " ".join(typed.lower().split())
+    if not letters or user.save_history is False:
+        return []
     text = db.func.lower(Query.query_text)
-    people = db.func.count(db.distinct(Query.user_id))
+    matches = text.startswith(letters, autoescape=True) | text.contains(" " + letters, autoescape=True)
+    newest = db.func.max(Query.id)
     rows = (
-        db.session.query(text)
-        .filter(Query.user_id.isnot(None), Query.results_count > 0, text.startswith(letters.lower(), autoescape=True))
-        .group_by(text).having(people >= ENOUGH_PEOPLE).order_by(people.desc(), text).limit(limit)
+        db.session.query(Query.query_text, Query.created_at, newest)  # SQLite takes the text and time of the newest row
+        .filter(Query.user_id == user.id, matches)
+        .group_by(text).order_by(newest.desc()).limit(limit)
     )
-    return [query for (query,) in rows]
+    return [{"query": query, "created_at": time.isoformat(timespec="seconds") + "Z"} for query, time, _ in rows]
 
 
 def get_popular(limit=10):

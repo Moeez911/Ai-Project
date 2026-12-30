@@ -1,18 +1,10 @@
-{# Shown on All when no page matches: other searches to try and the closest pages. #}
+{# Shown on All when no page matches: the closest pages. #}
 {% from "_macros.html" import result_card %}
 {% if answer.total %}
   <div class="surface empty"><p>There are only {{ last_page }} pages of results. <a href="{{ url_for(section, q=query, site=site, topic=topic) }}">Go to page 1</a></p></div>
 {% else %}
   {% if site or topic %}
     <div class="surface empty"><p>No results from here. <a href="{{ url_for('search.results', q=query) }}">Search again without the filters</a></p></div>
-  {% endif %}
-  {# "Did you mean" already shows the suggestion. #}
-  {% set similar = answer.similar|default([], true)|reject("equalto", answer.suggestion)|list %}
-  {% if similar %}
-    <section class="related" aria-label="Similar searches">
-      <h2>Try one of these</h2>
-      <div class="filters">{% for other in similar %}<a class="filter" dir="auto" href="{{ url_for(section, q=other) }}">{{ other }}</a>{% endfor %}</div>
-    </section>
   {% endif %}
   {% if answer.closest %}
     <h2 class="closest">The closest pages</h2>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Mini Search Engine{% endblock %}</title>
+  <title>{% block title %}Pear{% endblock %}</title>
   <link rel="icon" href="{{ url_for('static', filename='logo.svg') }}" type="image/svg+xml">
   {# Not deferred on purpose: the theme must be set before the page is drawn, or dark mode flashes white. #}
   <script src="{{ url_for('static', filename='theme.js') }}"></script>
@@ -23,7 +23,6 @@
     {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="site-foot wide"><a href="{{ url_for('site_requests.form') }}">Suggest a site</a></footer>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
   <script src="{{ url_for('static', filename='searchbox.js') }}"></script>
   <script src="{{ url_for('static', filename='voice.js') }}"></script>

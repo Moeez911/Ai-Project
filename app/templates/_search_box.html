@@ -1,9 +1,9 @@
-{# The tabs, the search box and the list that opens under it. The same on every page.
-   It is a normal form, so it even works without JavaScript. searchbox.js adds the list. #}
+{# The tabs, the search box and the list of your own earlier searches. The same on every page.
+   It is a normal form, so it even works without JavaScript. searchbox.js fills the list. #}
 {% from "_macros.html" import icon %}
 <div class="search-area">
   {% include "_tabs.html" %}
-  <form class="search-box" action="{{ url_for(section) }}" role="search" data-suggest-url="{{ url_for('api.suggest') }}"
+  <form class="search-box" action="{{ url_for(section) }}" role="search"
         {% if current_user %}data-history-url="{{ url_for('api.history') }}"{% endif %}>
     <input type="text" name="q" value="{{ query }}" maxlength="200" required autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" dir="auto"
            role="combobox" aria-expanded="false" aria-controls="search-list" aria-autocomplete="list" aria-label="Search"
@@ -11,6 +11,6 @@
     <button type="button" class="box-button" data-clear aria-label="Clear" title="Clear" hidden>{{ icon("close") }}</button>
     {% include "_voice_button.html" %}
     <button class="box-button" aria-label="Search" title="Search">{{ icon("search") }}</button>
-    <ul id="search-list" role="listbox" aria-label="Suggestions" hidden></ul>
+    <ul id="search-list" role="listbox" aria-label="You searched this before" hidden></ul>
   </form>
 </div>

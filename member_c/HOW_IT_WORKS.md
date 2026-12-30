@@ -83,23 +83,23 @@ A name that starts with `_` is not a whole page. It is a **Lego brick** that man
 
 | File | Its job |
 | --- | --- |
-| `home.html` | The front door: the big logo, the search box and your saved websites |
+| `home.html` | The front door: the pear, its name and the search box. Nothing else |
+| `saved.html` | The page with your saved websites |
 | `results.html`, `images.html`, `videos.html` | The three kinds of results |
 | `history.html`, `settings.html`, `error.html`, `auth/`, `admin/` | The other pages |
-| `_header.html` | The top: the logo, light or dark, and your account. Settings and History are in the account menu |
+| `_header.html` | The top: our name, and one menu with everything else: login, Settings, History, Saved websites, light or dark |
 | `_saved.html` | The boxes with your saved websites, and the window to add one |
-| `_search_box.html` | The search box with its suggestions. The same one on every page |
-| `_tabs.html` | All, Images and Videos, above the search box. Your words stay when you change |
+| `_search_box.html` | The search box with your own earlier searches. The same one on every page |
+| `_tabs.html` | All, Images and Videos, above the search box after a search. Your words stay when you change |
 | `_answers.html` | The answer card on top: a sum, a unit, or who or what something is, with a picture and facts. Or "Which mercury do you mean?" |
 | `_learning.html` | The line "Reading about batman for you" |
 | `_filters.html` | One small **Filter** button. The topics and websites are inside |
 | `_media_rows.html` | A row of pictures and a row of videos between the web results |
-| `_nothing_found.html`, `_no_media.html` | Help when nothing matches: other searches, the closest pages, and "Add a website" |
+| `_nothing_found.html`, `_no_media.html` | Help when nothing matches: the closest pages, and "Add a website" |
 | `_no_answer.html` | "We don't have a guide for this yet", with the page that comes closest |
 | `_voice_button.html` | The microphone |
 | `add_website.html` | The page to ask for a new website |
 | `_summary.html` | "12 results in 0.03 s" and "Did you mean" |
-| `_related.html` | Related searches, below the results |
 | `_pagination.html` | The page buttons |
 | `_elsewhere.html` | Links to look on other search engines. They only open their website. We never read their results |
 | `_viewer.html` | The window for a picture or a video. JavaScript fills it |
@@ -112,7 +112,7 @@ A name that starts with `_` is not a whole page. It is a **Lego brick** that man
 | About 13 filter buttons above the first result | One **Filter** button |
 | Save, Preview and Why on every result | One **⋯** button on each result |
 | Score and full address on every result | Only the website's name. The score is in "Why this result?" |
-| A panel on the right with related searches and websites | One column, related searches at the bottom |
+| A panel on the right with related searches and websites | One column, and no recommended searches |
 | Menu lines such as "Light or dark" in the home box | Empty until you type |
 | The same page in the answer card and as the first result | Only in the card |
 
@@ -122,8 +122,9 @@ A name that starts with `_` is not a whole page. It is a **Lego brick** that man
 | --- | --- |
 | `style.css` | All colours, sizes and movement. The colours have names, like `--accent`. Dark mode only gives the same names other colours |
 | `theme.js` | Runs first. Remembers if you like light or dark. Also shows website icons, and takes away broken pictures |
-| `app.js` | The menu buttons, the `/` key, the logo's eyes, closing windows, and the crawl jobs every 3 seconds |
-| `searchbox.js` | The suggestions while you type, and the keys: arrows, Enter, Esc and Tab |
+| `pear.js` | The pear on the home page: it leans, looks at the mouse and swings its leaf |
+| `app.js` | The menu buttons, closing windows, and the crawl jobs every 3 seconds |
+| `searchbox.js` | "You searched this" while you type, and the keys: `/`, arrows, Enter, Esc and Tab |
 | `learn.js` | Asks our robot to read about a new topic and then shows the page again. Also the "Simpler words" button |
 | `bootstrap.min.css` | Bootstrap, saved here so the design works without the internet |
 | `results.js` | The Save button on a result, and more results when you scroll |
@@ -132,13 +133,18 @@ A name that starts with `_` is not a whole page. It is a **Lego brick** that man
 | `voice.js` | Listens to your voice, if the browser can |
 | `fonts/` | The Geist letters, saved here so they work without the internet |
 
-### 10. `app/services/related_service.py`: the helpful friend
+### 10. `earlier_searches()` in `app/services/history_service.py`: the good memory
 
-You ask for `python`. The friend says "maybe you also want `Git` or `C++`?"
+You type `bat`. The memory says "You searched this" next to `batman`, because you did that last week.
 
-1. It looks at the best pages we found and at the names they link to.
-2. It keeps only names of pages that we really have. So a related search never brings you to an empty page.
-3. It leaves out what you typed already, and names that say the same thing.
+1. If the box is empty, it says nothing.
+2. It only looks at your own searches, never at those of somebody else.
+3. A word must start with your letters. So `bat` finds `robin and batman`, but not `acrobat`.
+4. If you switched your history off in Settings, it stays quiet.
+
+Without an account, your searches stay in your own browser, and `searchbox.js` does the same steps there.
+
+**How does the pear move?** Each movement in `pear.js` is a spring with a place, a goal and a speed. The mouse moves the goal and the spring runs after it. When every spring rests, we stop drawing, so the page uses no power.
 
 `app/utils/site.py` helps: it takes a link apart to get the website's name, its icon and a colour.
 
@@ -202,7 +208,7 @@ The saved boxes got two new columns: `folder` and `position`. Flask can make new
 
 **What is a spring movement?** It goes a little too far and then comes back, like a real spring. In `style.css`, `--spring` is a list of numbers: 1.08 is "too far" and 1 is "arrived". If your computer asks for less movement, we don't move anything.
 
-**Can people use it without a mouse?** Yes. Tab goes from link to link, `/` jumps to the search box, the arrows pick a suggestion, Enter opens it and Esc closes it.
+**Can people use it without a mouse?** Yes. Tab goes from link to link, `/` jumps to the search box, the arrows pick an earlier search, Enter opens it and Esc closes it.
 
 **Where do the website icons come from?** Nearly every website keeps one at `/favicon.ico`. If it is missing, you see the first letter of the website's name.
 
@@ -210,7 +216,7 @@ The saved boxes got two new columns: `folder` and `position`. Flask can make new
 
 **Why do you check the address of a saved website?** An address that starts with `javascript:` would run code when somebody clicks it. We only take `http` and `https`.
 
-**How do live results work?** When you type, `searchbox.js` waits until you stop for 0.15 seconds. Then it asks `/api/suggest` for the best matches. If you type more, it cancels the old question, so an old answer never comes on top of a new one.
+**How does the box know what I searched?** When you type, `searchbox.js` waits until you stop for 0.12 seconds. Then it asks `/api/history?q=` for your own searches that match. If you type more, it cancels the old question, so an old answer never comes on top of a new one.
 
 **What does Enter do?** It always searches for what you typed. Only if you pick a line with the arrows, Enter opens that line.
 

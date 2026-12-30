@@ -1,5 +1,4 @@
 {# The direct answers above the results: a sum or unit, or who or what something is. #}
-{% from "_macros.html" import short_name %}
 {% if answer.instant %}
   <section class="surface instant" aria-label="Answer">
     <p>{{ answer.instant.input }} =</p>
@@ -21,11 +20,6 @@
     </div>
     {% if quick.facts %}
       <dl class="facts">{% for name, value in quick.facts %}<div><dt dir="auto">{{ name }}</dt><dd dir="auto">{{ value }}</dd></div>{% endfor %}</dl>
-    {% endif %}
-    {% if quick.related %}
-      <div class="filters" role="group" aria-label="Related">
-        {% for name in quick.related[:5] %}<a class="filter" dir="auto" href="{{ url_for('search.results', q=name) }}">{{ short_name(name) }}</a>{% endfor %}
-      </div>
     {% endif %}
     <p class="quick-foot">
       <span>From <a href="{{ quick.url }}">{{ quick.host }}</a>{% if learned %}. Our robot read it just now{% endif %}</span>

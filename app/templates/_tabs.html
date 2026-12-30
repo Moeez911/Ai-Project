@@ -1,11 +1,11 @@
-{# All, Images and Videos. Before a search they choose what the search box looks for. #}
+{# All, Images and Videos. They keep your words, so they only show after a search. #}
 {% from "_macros.html" import icon %}
-{% set searched = query and not error %}
+{% if query and not error %}
 <nav class="tabs" aria-label="What to search for">
   {% for name, label, picture in sections %}
-    <a class="tab" {% if name == section %}aria-current="page"{% endif %}
-       href="{% if searched %}{{ url_for(name, q=query) }}{% elif loop.first %}{{ url_for('search.home') }}{% else %}{{ url_for('search.home', tab=name.split('.')[1]) }}{% endif %}">
+    <a class="tab" {% if name == section %}aria-current="page"{% endif %} href="{{ url_for(name, q=query) }}">
       {{ icon(picture) }}{{ label }}
     </a>
   {% endfor %}
 </nav>
+{% endif %}

@@ -1,12 +1,11 @@
 {% extends "base.html" %}
-{% from "_macros.html" import logo %}
+{% from "_macros.html" import pear %}
 {% block search %}{% endblock %}
 {% block content %}
 <div class="home">
-  {{ logo() }}
-  <h1>Mini Search Engine</h1>
+  {{ pear() }}
+  <h1>Pear</h1>
   {% with autofocus = true %}{% include "_search_box.html" %}{% endwith %}
-  {% include "_saved.html" %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='saved.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='pear.js') }}"></script>{% endblock %}

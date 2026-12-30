@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import result_card, image_tile, video_tile %}
-{% block title %}{{ query }} - Mini Search Engine{% endblock %}
+{% block title %}{{ query }} - Pear{% endblock %}
 {% block content %}
 <h1 class="visually-hidden">Search results</h1>
 <div class="column" {% if page == 1 %}data-remember="{{ query }}"{% endif %}>
@@ -19,7 +19,6 @@
       {# The pictures and videos come after the third result, so the best pages stay on top. #}
       {% if loop.index == 3 or (loop.last and loop.index < 3) %}{% include "_media_rows.html" %}{% endif %}
     {% endfor %}
-    {% include "_related.html" %}
   {% else %}
     <div id="nothing-found">
       {% include "_summary.html" %}

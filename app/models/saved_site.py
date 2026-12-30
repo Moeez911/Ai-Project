@@ -1,4 +1,4 @@
-"""One row for each website somebody saved on the home page (Member C)."""
+"""One row for each website somebody saved (Member C)."""
 from app.models import db, utc_now
 
 

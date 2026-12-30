@@ -42,8 +42,10 @@ If there is no card for a question, the page says so, shows the page that comes 
 
 ## The design
 
-- One search box, the same on every page. All, Images and Videos are above it and keep your words.
-- Enter searches for what you typed. The arrows pick a suggestion, Esc closes the list, Tab goes on.
-- No menu on the side. Login is top right. Settings and History are in the account menu.
+- The home page has the pear, its name and the search box. The pear moves while the mouse moves around it (`pear.js`).
+- One search box, the same on every page. After a search, All, Images and Videos are above it and keep your words.
+- The box shows nothing before you type. While you type, it only shows your own earlier searches that match, with "You searched this". We never recommend a search.
+- Enter searches for what you typed. The arrows pick an earlier search, Esc closes the list, Tab goes on.
+- No menu on the side. Everything else is in one menu, top right: login, Settings, History, Saved websites, Suggest a site, light or dark.
 - You never need an account to search.
 - `!w cats` opens Wikipedia and `!yt cats` opens YouTube.
