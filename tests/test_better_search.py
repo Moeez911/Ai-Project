@@ -1,4 +1,4 @@
-"""Tests for suggestions, quick answers, filters, synonyms, sums and Urdu."""
+"""Tests for quick answers, filters, synonyms, sums and Urdu."""
 import pytest
 
 from app.models import Media, Page, Query, db
@@ -7,7 +7,6 @@ from app.services.instant import find_instant
 from app.services.quick_answer import first_sentences
 from app.services.search_service import search
 from app.services.spelling import suggest
-from app.services.suggest_service import get_suggestions
 from app.services.text_processing import tokenize
 
 WIKI = "https://simple.wikipedia.org/wiki/"
@@ -31,25 +30,6 @@ def pages(app):
     ])
     db.session.commit()
     rebuild_index()
-
-
-# ---------- Suggestions ----------
-
-def test_suggestions_have_websites_pages_and_pictures(pages, client):
-    first, second = client.get("/api/suggest?q=you").json["suggestions"][:2]
-    assert (first["kind"], first["title"]) == ("search", "you")  # what was typed always comes first
-    assert (second["kind"], second["title"]) == ("site", "YouTube")
-    found = client.get("/api/suggest?q=LAH").json["suggestions"]
-    assert {(item["kind"], item["title"]) for item in found} >= {("page", "Lahore"), ("image", "Lahore Fort")}
-    assert get_suggestions("2+3")[1]["title"] == "2+3 = 5"
-
-
-def test_suggestions_are_not_history_and_empty_is_fine(pages, client):
-    for typed in ("", "  ", "%", "_", "'", "x" * 5000):
-        assert client.get("/api/suggest", query_string={"q": typed}).status_code == 200
-    assert client.get("/api/suggest").json == {"suggestions": []}
-    assert [item["kind"] for item in get_suggestions("%")] == ["search"]
-    assert db.session.query(Query).count() == 0
 
 
 # ---------- Quick answer, reasons, preview ----------

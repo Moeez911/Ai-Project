@@ -1,7 +1,7 @@
-"""Save, change, order and remove websites on the home page (Member C)."""
+"""The page with your saved websites: save, change, order and remove them (Member C)."""
 from uuid import uuid4
 
-from flask import Blueprint, abort, flash, g, jsonify, redirect, request, session, url_for
+from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 
 from app.services import saved_service
 from app.utils.validators import validate_folder, validate_site_name, validate_site_url
@@ -20,6 +20,12 @@ def saved_ids():
     """Return {address: id} of what this person saved. The result cards use it to show "Saved"."""
     owner = current_owner()
     return {site.url: site.id for site in saved_service.get_sites(owner)} if owner else {}
+
+
+@saved_bp.get("/")
+def show():
+    owner = current_owner()
+    return render_template("saved.html", saved_sites=saved_service.get_sites(owner) if owner else [])
 
 
 @saved_bp.post("/")
@@ -48,7 +54,7 @@ def change(site_id):
             saved_service.change_site(current_owner(), site_id, name, folder, url)
     except ValueError as error:
         return _answer(400, "danger", str(error))
-    return redirect(url_for("search.home"))
+    return redirect(url_for("saved.show"))
 
 
 @saved_bp.post("/order")
@@ -70,9 +76,9 @@ def remove(site_id):
 
 
 def _answer(code, kind=None, message=None, **data):
-    """JavaScript gets JSON and stays on its page. A normal form goes to the home page."""
+    """JavaScript gets JSON and stays on its page. A normal form goes to the saved websites."""
     if request.accept_mimetypes.best == "application/json":
         return jsonify(message=message, **data), code
     if message:
         flash(message, kind)
-    return redirect(url_for("search.home"))
+    return redirect(url_for("saved.show"))

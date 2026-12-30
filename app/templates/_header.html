@@ -1,23 +1,29 @@
-{# The top of every page: our logo on the left, the account on the right. Nothing else. #}
+{# The top of every page: our name on the left, one menu on the right. The home page has only the menu. #}
 {% from "_macros.html" import icon, logo %}
 <header class="site-head wide">
-  <a class="brand" href="{{ url_for('search.home') }}">{{ logo() }}<span>Mini Search Engine</span></a>
+  {% if request.endpoint != "search.home" %}<a class="brand" href="{{ url_for('search.home') }}">{{ logo() }}<span>Pear</span></a>{% endif %}
   <nav class="account" aria-label="Account">
-    <button class="head-button" id="theme-button" aria-label="Light or dark" title="Light or dark">{{ icon("theme") }}</button>
-    {% if current_user %}
-      <details class="menu" name="menu">
+    <details class="menu" name="menu">
+      {% if current_user %}
         <summary class="avatar" aria-label="Your account, {{ current_user.username }}" title="{{ current_user.username }}">{{ current_user.username[0]|upper }}</summary>
-        <div class="menu-box">
+      {% else %}
+        <summary class="head-button" aria-label="Menu" title="Menu">{{ icon("login") }}</summary>
+      {% endif %}
+      <div class="menu-box">
+        {% if current_user %}
           <h3>{{ current_user.username }}</h3>
           <a class="menu-line" href="{{ url_for('search.settings') }}">{{ icon("admin") }}<span>Settings</span></a>
           <a class="menu-line" href="{{ url_for('search.history') }}">{{ icon("history") }}<span>History</span></a>
-          {% if current_user.role == "admin" %}<a class="menu-line" href="{{ url_for('admin.dashboard') }}">{{ icon("globe") }}<span>Admin</span></a>{% endif %}
-          <form method="post" action="{{ url_for('auth.logout') }}"><button class="menu-line">{{ icon("logout") }}<span>Log out</span></button></form>
-        </div>
-      </details>
-    {% else %}
-      <a class="head-link" href="{{ url_for('auth.login') }}">Sign in</a>
-      <a class="head-link head-main" href="{{ url_for('auth.register') }}">Register</a>
-    {% endif %}
+        {% else %}
+          <a class="menu-line" href="{{ url_for('auth.login') }}">{{ icon("login") }}<span>Sign in</span></a>
+          <a class="menu-line" href="{{ url_for('auth.register') }}">{{ icon("register") }}<span>Register</span></a>
+        {% endif %}
+        <a class="menu-line" href="{{ url_for('saved.show') }}">{{ icon("star") }}<span>Saved websites</span></a>
+        <a class="menu-line" href="{{ url_for('site_requests.form') }}">{{ icon("plus") }}<span>Suggest a site</span></a>
+        {% if current_user.role == "admin" %}<a class="menu-line" href="{{ url_for('admin.dashboard') }}">{{ icon("globe") }}<span>Admin</span></a>{% endif %}
+        <button class="menu-line" id="theme-button">{{ icon("theme") }}<span>Light or dark</span></button>
+        {% if current_user %}<form method="post" action="{{ url_for('auth.logout') }}"><button class="menu-line">{{ icon("logout") }}<span>Log out</span></button></form>{% endif %}
+      </div>
+    </details>
   </nav>
 </header>

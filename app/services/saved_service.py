@@ -1,4 +1,4 @@
-"""The websites people save on the home page (Member C).
+"""The websites people save on their page Saved websites (Member C).
 
 `owner` says whose list it is: {"user_id": 5} or {"visitor": "a1b2..."}.
 """

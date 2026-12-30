@@ -11,7 +11,6 @@ from app.services.media_search import search_images, search_videos
 from app.services.quick_answer import get_preview
 from app.services.search_service import search
 from app.services.stats_service import get_jobs
-from app.services.suggest_service import get_suggestions
 from app.utils.decorators import admin_required, login_required
 from app.utils.pagination import count_pages
 from app.utils.validators import MAX_QUERY_LENGTH, validate_crawl_settings, validate_page, validate_query
@@ -126,20 +125,6 @@ def _media_answer(search_media, per_page):
     return jsonify(answer)
 
 
-@api_bp.get("/suggest")
-def suggest():
-    """Suggestions while somebody types
-    ---
-    tags: [Search]
-    parameters:
-      - {name: q, in: query, type: string, description: The letters typed so far}
-    responses:
-      200: {description: "suggestions with kind, title, url, image and host. The first is a search for what was typed"}
-    """
-    # Not saved in the history, because this runs on every letter.
-    return jsonify(suggestions=get_suggestions(request.args.get("q", "")[:MAX_QUERY_LENGTH], g.user))
-
-
 @api_bp.get("/preview/<int:page_id>")
 def preview(page_id):
     """The start of a saved page
@@ -168,13 +153,17 @@ def _read_search():
 @api_bp.get("/history")
 @login_required
 def history():
-    """Your last 50 searches
+    """Your last 50 searches, or with q the ones that match what you are typing
     ---
     tags: [Search]
+    parameters:
+      - {name: q, in: query, type: string, description: The letters typed so far}
     responses:
       200: {description: "queries, newest first"}
       401: {description: Not logged in}
     """
+    if "q" in request.args:
+        return jsonify(queries=history_service.earlier_searches(g.user, request.args["q"][:MAX_QUERY_LENGTH]))
     return jsonify(queries=history_service.get_history(g.user.id))
 
 

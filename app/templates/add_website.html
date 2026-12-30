@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Suggest a site - Mini Search Engine{% endblock %}
+{% block title %}Suggest a site - Pear{% endblock %}
 {% block content %}
 <h1>Suggest a site</h1>
 {% if not current_user %}
@@ -15,7 +15,7 @@
     <input class="form-control" id="website-url" name="url" value="{{ url or '' }}" placeholder="https://www.example.com" maxlength="2048" required inputmode="url" autocomplete="off">
     <button class="btn btn-primary">Send</button>
   </div>
-  <p class="form-text">Our administrator reviews suggestions before adding them to the search index. To keep a website only for yourself, use "Add shortcut" on the home page.</p>
+  <p class="form-text">Our administrator reviews suggestions before adding them to the search index. To keep a website only for yourself, use "Add shortcut" on <a href="{{ url_for('saved.show') }}">Saved websites</a>.</p>
 </form>
 {% endif %}
 {% if requests %}

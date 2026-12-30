@@ -151,10 +151,14 @@ h2 { font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; }
 .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .icon .fill { fill: currentColor; }
 
-.logo { flex: none; width: 32px; height: 32px; }
-.logo-glass { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 5; }
-.logo-handle { stroke: var(--coral); stroke-width: 7; stroke-linecap: round; }
-.logo-eyes { fill: var(--ink); }
+/* The pear is the only thing with a colour of its own. It is the same in light and dark. */
+.logo { flex: none; width: 27px; height: 34px; }
+.pear-body { fill: #c9d64a; }
+.pear-leaf { fill: #4f9a3d; }
+.pear-stem { fill: none; stroke: #7a5230; stroke-width: 6; stroke-linecap: round; }
+.pear-shine { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; opacity: .55; }
+.pear-eyes { fill: #1d2208; }
+.pear-smile { fill: none; stroke: #1d2208; stroke-width: 3; stroke-linecap: round; }
 
 .surface { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r2); box-shadow: var(--shadow); padding: var(--s5); }
 
@@ -167,16 +171,11 @@ main { min-height: 60vh; padding-block: var(--s4) var(--s7); }
 
 .site-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding-block: var(--s3); }
 .brand { display: flex; align-items: center; gap: var(--s3); min-width: 0; color: var(--ink); font-weight: 650; letter-spacing: -.01em; text-decoration: none; white-space: nowrap; }
-.account { display: flex; align-items: center; gap: var(--s1); }
-.head-link { padding: 9px 14px; border-radius: var(--r1); color: var(--ink); font-weight: 500; text-decoration: none; white-space: nowrap; }
-.head-link:hover { background: var(--surface-2); }
-.head-main, .head-main:hover { background: var(--accent); color: var(--on-accent); }
+.account { margin-left: auto; }
 .head-button { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: var(--r1); background: none; color: var(--muted); }
 .head-button:hover { background: var(--surface-2); color: var(--ink); }
 .avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 650; }
 .account .menu-box { z-index: 30; }
-.site-foot { padding-block: var(--s5); font-size: .9rem; }
-.site-foot a { color: var(--muted); }
 
 /* ---------- 4 Search box and tabs ---------- */
 
@@ -208,12 +207,9 @@ main { min-height: 60vh; padding-block: var(--s4) var(--s7); }
 #search-list[hidden] { display: none; }
 #search-list a { display: flex; align-items: center; gap: var(--s3); min-height: 44px; padding: 6px var(--s3); border-radius: var(--r1); color: var(--ink); text-decoration: none; }
 #search-list span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#search-list img { flex: none; width: 24px; height: 24px; border-radius: 6px; background: var(--surface-2); object-fit: cover; }
 #search-list .line-icon { width: 18px; height: 18px; margin: 0 3px; color: var(--muted); }
 #search-list small { flex: none; margin-left: auto; color: var(--muted); }
 #search-list [aria-selected="true"] a { background: var(--accent-soft); }
-/* A thin line runs under the box while we ask the server. */
-.search-box.loading::after { content: ""; position: absolute; left: var(--s4); right: var(--s4); bottom: 0; height: 2px; border-radius: 2px; background: var(--muted); opacity: .5; }
 
 .tabs { display: flex; gap: var(--s1); margin-bottom: var(--s2); }
 .tab { display: flex; align-items: center; gap: var(--s2); padding: 9px 14px; border-radius: var(--r1); color: var(--muted); font-weight: 500; text-decoration: none; }
@@ -221,12 +217,12 @@ main { min-height: 60vh; padding-block: var(--s4) var(--s7); }
 .tab[aria-current] { background: var(--accent-soft); color: var(--accent-strong); }
 .tab .icon { width: 18px; height: 18px; }
 
-.home { display: flex; flex-direction: column; align-items: center; max-width: 720px; margin-inline: auto; padding-top: 9vh; text-align: center; }
-.home > .logo { width: 72px; height: 72px; margin-bottom: var(--s3); }
-.home h1 { margin-bottom: var(--s4); font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 700; letter-spacing: -.045em; line-height: 1.05; text-wrap: balance; }
-.home .search-area { width: 100%; max-width: 720px; text-align: left; }
-.saved { align-self: stretch; margin-top: var(--s5); scroll-margin-top: var(--s5); }
-.saved ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+/* The pear, the name and the box stand together, a little above the middle of the screen. */
+.home { display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 620px; min-height: calc(100dvh - 140px); margin-inline: auto; padding-bottom: 14vh; }
+.home h1 { margin: var(--s3) 0 var(--s5); font-size: 3rem; font-weight: 700; letter-spacing: -.05em; line-height: 1; }
+.home .search-area { width: 100%; }
+.pear { flex: none; width: 128px; height: 160px; overflow: visible; }
+.saved ul { display: flex; flex-wrap: wrap; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
 .saved-site { position: relative; }
 .saved-box { display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 104px; height: 108px; padding: 16px var(--s2) 10px; border: 1px solid var(--line); border-radius: var(--r3); background: var(--surface); color: var(--ink); font-size: .85rem; font-weight: 500; text-decoration: none; }
 .saved-box:hover { color: var(--ink); background: var(--surface-2); }
@@ -277,8 +273,6 @@ main { min-height: 60vh; padding-block: var(--s4) var(--s7); }
 .no-answer p { margin-bottom: var(--s4); color: var(--text); }
 .no-answer > :last-child { margin-bottom: 0; }
 .quiet { color: var(--muted); }
-.related { margin: var(--s6) 0; }
-.related h2 { margin-bottom: var(--s3); }
 
 .filters { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .filter { display: inline-flex; align-items: center; gap: var(--s2); padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r1); color: var(--ink); font-size: .88rem; text-decoration: none; }
@@ -440,8 +434,9 @@ section h2 { margin-bottom: var(--s4); }
 
 /* Only for people who have not asked their computer for less movement. */
 @media (prefers-reduced-motion: no-preference) {
-  .logo-eyes { transition: transform .15s ease-out; }
-  .search-box, .head-link, .tab, .filter, .menu-line, .history a { transition: background-color .15s, color .15s, box-shadow .2s, border-color .15s; }
+  @keyframes blink { 0%, 96%, 100% { transform: none; } 98% { transform: scaleY(.1); } }
+  .pear-eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+  .search-box, .tab, .filter, .menu-line, .history a { transition: background-color .15s, color .15s, box-shadow .2s, border-color .15s; }
   .favicon img { transition: opacity .2s; }
   .skip-link { transition: transform .2s; }
 
@@ -465,7 +460,7 @@ section h2 { margin-bottom: var(--s4); }
   @view-transition { navigation: auto; }
   @keyframes breathe { 50% { opacity: .45; } }
   .placeholder-card, #viewer.loading .viewer-media, #viewer.loading .viewer-text { animation: breathe 1.4s ease-in-out infinite; }
-  .voice-button.listening, .learning-dot, .search-box.loading::after { animation: breathe 1.4s ease-in-out infinite; }
+  .voice-button.listening, .learning-dot { animation: breathe 1.4s ease-in-out infinite; }
   ::view-transition-group(search-box) { animation-duration: .5s; animation-timing-function: var(--spring); }
 }
 
@@ -474,10 +469,10 @@ section h2 { margin-bottom: var(--s4); }
 @media (max-width: 767px) {
   .wide { padding-inline: var(--s4); }
   .brand span { display: none; }
-  .home .logo { margin-top: 0; }
   .tab { padding: 9px 13px; }
   .tab .icon { display: none; }
-  .home { padding-top: var(--s5); }
+  .home { padding-bottom: 26vh; }
+  .pear { width: 104px; height: 130px; }
   .search-box { padding-left: var(--s3); }
   .saved-box { width: 104px; font-size: .84rem; padding-inline: 6px; }
   .quick-top > img { width: 96px; height: 116px; }

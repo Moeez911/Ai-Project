@@ -1,4 +1,4 @@
-# Mini Search Engine
+# Pear
 
 A web crawler and search engine built with Flask and SQLite.
 It crawls websites, builds its own index, ranks pages with BM25 and PageRank, and has a search page, logins, an admin page and a JSON API.
@@ -97,13 +97,12 @@ The full list, with a button to try each call, is at http://localhost:5000/apido
 | Method and path | Who | Returns |
 | --- | --- | --- |
 | `GET /api/search?q=&page=&site=&topic=` | anyone | search results |
-| `GET /api/suggest?q=` | anyone | suggestions for the letters typed so far |
 | `GET /api/preview/<page id>` | anyone | the start of a saved page |
 | `POST /api/learn` with `q` | anyone | reads about a topic we don't know yet: `found`, `meanings`, `nothing` or `busy` |
 | `GET /api/simple/<page id>` | anyone | the answer in easier words |
 | `GET /api/images?q=&page=` | anyone | pictures |
 | `GET /api/videos?q=&page=` | anyone | videos |
-| `GET /api/history` | logged in | your last 50 searches |
+| `GET /api/history` | logged in | your last 50 searches. With `?q=ca`, only your searches that match what you are typing |
 | `POST /api/admin/crawl` | admin | the new job id |
 | `GET /api/admin/jobs` | admin | crawl jobs and their progress |
 | `POST /api/admin/reindex` | admin | how much is in the index |

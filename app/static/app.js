@@ -51,19 +51,6 @@ for (const form of document.querySelectorAll("form[data-confirm]")) {
   });
 }
 
-// The eyes of the big logo look at the mouse.
-const bigLogo = document.querySelector(".home .logo");
-if (bigLogo && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
-  document.addEventListener("pointermove", (event) => {
-    const box = bigLogo.getBoundingClientRect();
-    // At most 4 steps in each direction, or the eyes would leave the glass.
-    const look = (distance) => Math.max(-1, Math.min(1, distance / 200)) * 4;
-    const x = look(event.clientX - (box.left + box.width / 2));
-    const y = look(event.clientY - (box.top + box.height / 2));
-    bigLogo.querySelector(".logo-eyes").style.transform = `translate(${x}px, ${y}px)`;
-  });
-}
-
 // The server sends times in UTC. Show them in the reader's own time.
 for (const time of document.querySelectorAll("time")) {
   time.textContent = localTime(time.dateTime);

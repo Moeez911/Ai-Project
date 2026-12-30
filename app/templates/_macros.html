@@ -28,12 +28,28 @@
 </svg>
 {% endmacro %}
 
-{# Our logo: a magnifying glass with eyes. app.js makes the eyes follow the mouse. #}
+{# Our logo: a small pear. #}
 {% macro logo() %}
-<svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
-  <path class="logo-handle" d="m33 33 9 9"/>
-  <circle class="logo-glass" cx="21" cy="21" r="16"/>
-  <g class="logo-eyes"><circle cx="15.5" cy="20" r="2.6"/><circle cx="26.5" cy="20" r="2.6"/></g>
+<svg class="logo" viewBox="0 0 120 150" aria-hidden="true">{{ pear_shape() }}</svg>
+{% endmacro %}
+
+{% macro pear_shape() %}
+  <path class="pear-stem" d="M60 34C59 23 61 15 66 8"/>
+  <path class="pear-leaf" d="M63 22C70 5 89 1 104 8 98 24 80 32 63 22Z"/>
+  <path class="pear-body" d="M60 28C46 28 41 40 39 54 36 74 14 81 14 107 14 131 35 145 60 145S106 131 106 107C106 81 84 74 81 54 79 40 74 28 60 28Z"/>
+{% endmacro %}
+
+{# The big pear of the home page, with a face. pear.js moves its parts when the mouse moves. #}
+{% macro pear() %}
+<svg class="pear" viewBox="0 0 120 150" aria-hidden="true">
+  <g class="pear-all">
+    {{ pear_shape() }}
+    <path class="pear-shine" d="M29 101C30 92 35 87 41 82"/>
+    <g class="pear-face">
+      <g class="pear-eyes"><circle cx="47" cy="99" r="4.6"/><circle cx="73" cy="99" r="4.6"/></g>
+      <path class="pear-smile" d="M53 111Q60 118 67 111"/>
+    </g>
+  </g>
 </svg>
 {% endmacro %}
 
@@ -41,9 +57,6 @@
 {% macro favicon(site) %}
 <span class="favicon tint-{{ site.tint }}" aria-hidden="true">{{ site.letter }}<img src="{{ site.icon }}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
 {% endmacro %}
-
-{# "Captain (cricket)" is shown as "Captain". #}
-{% macro short_name(name) %}{{ name.split(" (")[0] }}{% endmacro %}
 
 {# One web page in the results. Also used for the closest pages when nothing was found. #}
 {% macro result_card(result, query, highlight, saved_id) %}

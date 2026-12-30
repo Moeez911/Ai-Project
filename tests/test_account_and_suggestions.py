@@ -1,9 +1,8 @@
-"""History, settings, private suggestions, shortcuts and the header."""
+"""History, settings, earlier searches in the search box, shortcuts and the header."""
 import pytest
 
 from app.models import Query, SavedSite, User, db
 from app.services import history_service
-from app.services.suggest_service import get_suggestions
 
 
 @pytest.fixture
@@ -45,33 +44,53 @@ def test_the_history_can_be_switched_off(client):
     assert db.session.query(Query).count() == 1
 
 
-def test_searches_of_others_are_only_suggested_when_several_people_made_them(app):
-    people = [User(username=f"user{n}", password_hash="x") for n in range(4)]
-    db.session.add_all(people)
+def test_the_search_box_only_knows_your_own_matching_searches(app, client):
+    sara = db.session.query(User).filter_by(username="sara").one()
+    omar = User(username="omar", password_hash="x")
+    db.session.add(omar)
     db.session.commit()
-    for _ in range(10):
-        history_service.save_search("my private illness", 3, people[0])
-        history_service.save_search("my street name", 3)  # not logged in
-    for person in people[:3]:
-        history_service.save_search("My favourite film", 3, person)
-        history_service.save_search("my nothing", 0, person)  # it found nothing, so it does not help
-    assert [item["title"] for item in get_suggestions("my")] == ["my", "my favourite film"]
-    own = [(item["kind"], item["title"]) for item in get_suggestions("my p", people[0])]
-    assert own == [("search", "my p"), ("history", "my private illness")]
+    for text in ("batman film", "Batman", "robin and batman", "acrobat", "100%", "batman"):
+        history_service.save_search(text, 3, sara)
+    history_service.save_search("batman of omar", 3, omar)
+    history_service.save_search("batman of a visitor", 3)
+
+    def earlier(typed):
+        return [item["query"] for item in client.get("/api/history", query_string={"q": typed}).json["queries"]]
+
+    assert earlier("BAT") == ["batman", "robin and batman", "batman film"]  # newest first, each one once
+    assert earlier("xyz") == earlier("") == earlier("  ") == []  # nothing typed shows nothing
+    assert earlier("%") == earlier("_") == [] and earlier("100%") == ["100%"]
+    client.post("/settings/history", data={})
+    assert earlier("bat") == []  # the history is switched off
+    assert app.test_client().get("/api/history?q=bat").status_code == 401
+
+
+def test_nothing_is_recommended(app, client, add_pages):
+    add_pages("virtual memory", "computer memory")
+    page = client.get("/search?q=memory").text
+    assert "Related" not in page and "Try one of these" not in page
+    assert client.get("/api/suggest?q=mem").status_code == 404
 
 
 def test_the_header(app, client):
     visitor = app.test_client().get("/").text
-    assert ">Sign in</a>" in visitor and ">Register</a>" in visitor and "Log out" not in visitor
+    assert "Sign in</span>" in visitor and "Register</span>" in visitor and "Log out" not in visitor
     mine = client.get("/").text
-    assert all(word in mine for word in ("Settings", "History", "Log out")) and ">Sign in</a>" not in mine
+    assert all(word in mine for word in ("Settings", "History", "Log out")) and "Sign in</span>" not in mine
     for page in (visitor, mine):
         assert "sidebar" not in page and ">Home</a>" not in page
 
 
-def test_the_tabs_and_the_box_are_the_same_on_every_page(app):
+def test_the_home_page_is_only_the_pear_and_the_search_box(app):
+    page = app.test_client().get("/").text
+    main = page[page.index("<main"):page.index("</main>")]
+    assert "<h1>Pear</h1>" in main and 'class="pear"' in main and 'class="search-box"' in main
+    assert "<a " not in main and 'class="tabs"' not in main and "saved-box" not in main
+
+
+def test_the_tabs_and_the_box_are_the_same_on_every_result_page(app):
     client = app.test_client()
-    for address in ("/", "/search?q=x", "/images?q=x", "/videos?q=x"):
+    for address in ("/search?q=x", "/images?q=x", "/videos?q=x"):
         page = client.get(address).text
         area = page[page.index('class="search-area"'):page.index('id="search-list"')]
         assert area.index('class="tabs"') < area.index('class="search-box"')

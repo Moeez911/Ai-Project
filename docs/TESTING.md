@@ -51,10 +51,10 @@ On 27 December 2026 all 395 tests passed, none failed and none were skipped. The
 | Points, two from one website, doubles, page 2, previews | `test_ranking_and_pages.py`, `test_search.py` |
 | Real text, redirect pages, cleaning the practice shop | `test_extraction_and_cleanup.py`, `test_crawler.py` |
 | Images and videos | `test_media.py` |
-| Suggestions, history, settings, related searches, shortcuts | `test_account_and_suggestions.py` |
+| Earlier searches in the box, history, settings, home page, shortcuts | `test_account_and_suggestions.py` |
 | Old databases, private addresses, login, admin | `test_upgrade.py`, `test_site_requests.py`, `test_auth.py`, `test_web_pages.py` |
 
-We also opened the website in a real browser (Chromium): Enter searches what you typed, Esc closes the suggestions, the arrows pick one and Enter opens it, Back brings you to your last search, and light, dark and phone size look right.
+We also opened the website in a real browser (Chromium): Enter searches what you typed, Esc closes the list, the arrows pick one and Enter opens it, Back brings you to your last search, and light, dark and phone size look right.
 
 ## What does not work yet
 

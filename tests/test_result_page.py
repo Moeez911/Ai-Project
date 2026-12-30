@@ -57,7 +57,7 @@ def test_nothing_found_helps_people_on(app):
     assert "We don&#39;t have a guide for this yet." in page or "We don't have a guide for this yet." in page
     assert "https://en.wikipedia.org/w/index.php?search=a+%26+b" in page  # written safely for an address
     assert "https://www.youtube.com/results?search_query=a+%26+b" in page and "https://www.google.com/search?q=a+%26+b" in page
-    assert ">moon landing</a>" in page
+    assert ">moon landing</a>" not in page  # we never recommend a search
     assert "The closest pages" in page and page.count("<article") == 1
     assert "Suggest a site" in page
 

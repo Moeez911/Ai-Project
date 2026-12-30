@@ -1,4 +1,4 @@
-"""Saving websites on the home page."""
+"""Saving websites on their own page."""
 import re
 
 import pytest
@@ -52,44 +52,37 @@ def test_people_only_see_and_remove_their_own(app, client):
     save(client, "bbc.com")
     site_id = db.session.query(SavedSite).one().id
     stranger = app.test_client()
-    assert "bbc.com" not in stranger.get("/").text
+    assert "bbc.com" not in stranger.get("/saved/").text
     stranger.post(f"/saved/{site_id}/remove")
     save(stranger, "cnn.com")
     stranger.post(f"/saved/{site_id}/remove")
-    assert "bbc.com" in client.get("/").text
+    assert "bbc.com" in client.get("/saved/").text
     client.post(f"/saved/{site_id}/remove")
-    assert "bbc.com" not in client.get("/").text
+    assert "bbc.com" not in client.get("/saved/").text
 
 
 def test_saved_websites_move_to_the_account_after_login(client):
     save(client, "bbc.com")
     client.post("/register", data={"username": "sara", "password": "secret1"})
-    assert "bbc.com" in client.get("/").text
+    assert "bbc.com" in client.get("/saved/").text
     client.post("/logout")
-    assert "bbc.com" not in client.get("/").text
+    assert "bbc.com" not in client.get("/saved/").text
     save(client, "bbc.com")  # saved again while logged out: no doubles after the login
     client.post("/login", data={"username": "sara", "password": "secret1"})
     assert db.session.query(SavedSite).count() == 1
-    assert "bbc.com" in client.get("/").text
-
-
-def test_home_images_and_videos_are_side_by_side(client):
-    page = client.get("/").text
-    for address in ('href="/"', 'href="/?tab=images"', 'href="/?tab=videos"'):
-        assert address in page
-    assert 'action="/images"' in client.get("/?tab=images").text
+    assert "bbc.com" in client.get("/saved/").text
 
 
 def names(client):
     """Return the names of the boxes in the order the page shows them."""
-    return re.findall(r'<li class="saved-site"[^>]*data-name="([^"]*)"', client.get("/").text)
+    return re.findall(r'<li class="saved-site"[^>]*data-name="([^"]*)"', client.get("/saved/").text)
 
 
 def test_folders_and_changing_a_website(client):
     client.post("/saved/", data={"url": "bbc.com", "name": "BBC", "folder": "  World   news "})
     site = db.session.query(SavedSite).one()
     assert site.folder == "World news"
-    assert 'data-folder="World news"' in client.get("/").text
+    assert 'data-folder="World news"' in client.get("/saved/").text
 
     client.post(f"/saved/{site.id}/change", data={"name": "", "folder": ""})
     db.session.refresh(site)

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Saved websites - Pear{% endblock %}
+{% block content %}
+<h1>Saved websites</h1>
+{% include "_saved.html" %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='saved.js') }}"></script>{% endblock %}
